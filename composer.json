@@ -64,7 +64,13 @@
       "EasyApiBundle\\": ""
     }
   },
+  "autoload-dev": {
+    "psr-4": {
+      "EasyApiBundle\\Tests\\": "tests/"
+    }
+  },
   "scripts": {
+    "test": "phpunit --configuration phpunit.xml.dist",
     "auto-scripts": {
       "cache:clear": "symfony-cmd",
       "assets:install %PUBLIC_DIR%": "symfony-cmd"

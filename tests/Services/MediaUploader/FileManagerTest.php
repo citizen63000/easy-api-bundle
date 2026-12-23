@@ -1,0 +1,92 @@
+<?php
+
+declare(strict_types=1);
+
+namespace EasyApiBundle\Tests\Services\MediaUploader;
+
+use EasyApiBundle\Services\MediaUploader\FileManager;
+use EasyApiBundle\Tests\Fixtures\Media\TestMedia;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+use Vich\UploaderBundle\Storage\StorageInterface;
+
+class FileManagerTest extends TestCase
+{
+    private ?string $temporaryFile = null;
+
+    protected function tearDown(): void
+    {
+        if (null !== $this->temporaryFile && file_exists($this->temporaryFile)) {
+            unlink($this->temporaryFile);
+        }
+
+        parent::tearDown();
+    }
+
+    public function testGetFileSystemPathDelegatesToStorage(): void
+    {
+        $media = new TestMedia();
+        $storage = $this->createMock(StorageInterface::class);
+        $storage->expects(self::once())
+            ->method('resolvePath')
+            ->with($media, 'file')
+            ->willReturn('/var/uploads/media.txt');
+        $fileManager = new FileManager($storage);
+
+        $result = $fileManager->getFileSystemPath($media);
+
+        self::assertSame('/var/uploads/media.txt', $result);
+    }
+
+    public function testGetFileWebPathDelegatesToStorageWithRequestedField(): void
+    {
+        $media = new TestMedia();
+        $storage = $this->createMock(StorageInterface::class);
+        $storage->expects(self::once())
+            ->method('resolveUri')
+            ->with($media, 'thumbnail')
+            ->willReturn('/uploads/thumbnail.txt');
+        $fileManager = new FileManager($storage);
+
+        $result = $fileManager->getFileWebPath($media, 'thumbnail');
+
+        self::assertSame('/uploads/thumbnail.txt', $result);
+    }
+
+    public function testGetFileStreamedResponseStreamsRealFileAndSetsHeaders(): void
+    {
+        $content = "first line\nsecond line\n";
+        $path = $this->createTemporaryFile($content);
+        $fileManager = new FileManager($this->createMock(StorageInterface::class));
+
+        $response = $fileManager->getFileStreamedResponse($path, 'report.txt');
+
+        self::assertInstanceOf(StreamedResponse::class, $response);
+        self::assertSame(200, $response->getStatusCode());
+        self::assertSame('text/plain', $response->headers->get('Content-Type'));
+        self::assertSame('binary', $response->headers->get('Content-Transfer-Encoding'));
+        self::assertSame((string) strlen($content), $response->headers->get('Content-Length'));
+        self::assertSame('attachment; filename="report.txt"', $response->headers->get('Content-Disposition'));
+
+        ob_start();
+        try {
+            $response->sendContent();
+            $streamedContent = ob_get_clean();
+        } catch (\Throwable $exception) {
+            ob_end_clean();
+            throw $exception;
+        }
+
+        self::assertSame($content, $streamedContent);
+    }
+
+    private function createTemporaryFile(string $content): string
+    {
+        $path = tempnam(sys_get_temp_dir(), 'easy_api_file_manager_');
+        self::assertIsString($path);
+        self::assertSame(strlen($content), file_put_contents($path, $content));
+        $this->temporaryFile = $path;
+
+        return $path;
+    }
+}

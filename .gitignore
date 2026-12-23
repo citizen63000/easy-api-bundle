@@ -38,6 +38,8 @@
 
 # Build data
 /build/
+/coverage/
+/.phpunit.cache/
 
 # Composer PHAR
 /composer.phar
