@@ -8,7 +8,7 @@ Instructions pour les contributeurs et agents IA travaillant sur **citizen63000/
 - Namespace principal : `EasyApiBundle\`
 - Type : bundle Symfony pour construire des API (contrôleurs CRUD, entités de base, filtres, JWT, médias et documentation).
 - Dépendance proche : `citizen63000/easy-api-core`, qui fournit plusieurs utilitaires réexportés ou étendus par ce bundle.
-- PHP : `^8.3` ; conteneur de développement en PHP 8.4.
+- PHP : `^8.4` ; conteneur de développement en PHP 8.4.
 - Symfony : `^6.4` ; PHPUnit : `9.*`.
 
 Ce fichier décrit uniquement `easy-api-bundle`. Les anciennes références à `easy-api-core`, à son namespace `EasyApiCore\` et à ses 220 tests ne s'appliquent pas ici.
@@ -152,7 +152,7 @@ Les tests fonctionnels avec kernel, firewall, mappings Doctrine/Vich réels, rou
 ## Conventions du bundle
 
 - Autoload PSR-4 : `EasyApiBundle\` vers la racine du dépôt.
-- PHP 8.3 est requis notamment pour les constantes de classe typées.
+- PHP 8.4 est la version minimale supportée.
 - Conserver le style du fichier modifié et des types de retour explicites pour le nouveau code.
 - Vérifier les versions réelles dans `composer.json` et `vendor/` avant d'utiliser une API Doctrine, Symfony ou Vich.
 - Ne pas modifier le `Dockerfile` pour une tâche limitée aux tests.

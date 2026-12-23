@@ -209,7 +209,7 @@ protected static function assertMyAssertion($key, $parameter, $value): void
 
 ## Compatibility
 
-- PHP ^8.3
+- PHP ^8.4
 - Symfony ^6.4
 - Doctrine ORM ^2.7
 - FOSRestBundle, LexikJWTAuthenticationBundle, NelmioApiDocBundle, VichUploaderBundle (see `composer.json`)
