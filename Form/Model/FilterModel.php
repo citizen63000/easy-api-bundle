@@ -4,26 +4,19 @@ namespace EasyApiBundle\Form\Model;
 
 class FilterModel
 {
-    /** @var array */
-    private $defaultSort = [];
+    private array $defaultSort = [];
 
-    /** @var array */
-    private $fields = [];
+    private array $fields = [];
 
-    /** @var array */
-    private $sortFields = [];
+    private array $sortFields = [];
 
-    /** @var string */
-    private $entityClass;
+    private string $entityClass;
 
-    /** @var string */
-    private $sort;
+    private string $sort;
 
-    /** @var int */
-    private $page;
+    private int $page;
 
-    /** @var int */
-    private $limit;
+    private int $limit;
 
     /**
      * FilterModel constructor.

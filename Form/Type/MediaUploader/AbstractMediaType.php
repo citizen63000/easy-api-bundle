@@ -183,7 +183,7 @@ abstract class AbstractMediaType extends AbstractApiType
      * @return array|mixed|string
      * @throws \Exception
      */
-    private function getGroupsForField(string $fieldName, array $groups)
+    private function getGroupsForField(string $fieldName, array $groups): mixed
     {
         if (count($groups)) {
             if (isset($groups[$fieldName])) {

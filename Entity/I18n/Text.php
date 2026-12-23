@@ -2,85 +2,41 @@
 
 namespace EasyApiBundle\Entity\I18n;
 
-/**
- * Text.
- */
 class Text
 {
-    /**
-     * @var int
-     */
-    private $id;
+    private int $id;
 
-    /**
-     * @var string
-     */
-    private $environment;
+    private string $environment;
 
-    /**
-     * @var string
-     */
-    private $code;
+    private string $code;
 
-    /**
-     * @var string
-     */
-    private $value;
+    private string $value;
 
-    /**
-     * Get id.
-     *
-     * @return int
-     */
-    public function getId()
+    public function getId(): int
     {
         return $this->id;
     }
 
-    /**
-     * Set environment.
-     *
-     * @param string $environment
-     *
-     * @return Text
-     */
-    public function setEnvironment($environment)
+    public function setEnvironment(string $environment): static
     {
         $this->environment = $environment;
 
         return $this;
     }
 
-    /**
-     * Get environment.
-     *
-     * @return string
-     */
-    public function getEnvironment()
+    public function getEnvironment(): string
     {
         return $this->environment;
     }
 
-    /**
-     * Set code.
-     *
-     * @param string $code
-     *
-     * @return Text
-     */
-    public function setCode($code)
+    public function setCode(string $code): static
     {
         $this->code = $code;
 
         return $this;
     }
 
-    /**
-     * Get code.
-     *
-     * @return string
-     */
-    public function getCode()
+    public function getCode(): string
     {
         return $this->code;
     }
@@ -92,29 +48,19 @@ class Text
      *
      * @return Text
      */
-    public function setValue($value)
+    public function setValue(string $value): static
     {
         $this->value = $value;
 
         return $this;
     }
 
-    /**
-     * Get value.
-     *
-     * @return string
-     */
-    public function getValue()
+    public function getValue(): string
     {
         return $this->value;
     }
 
-    /**
-     * Translation code.
-     *
-     * @return string
-     */
-    public function getTranslationCode()
+    public function getTranslationCode(): string
     {
         return strtolower($this->environment).$this->code;
     }

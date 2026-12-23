@@ -32,7 +32,7 @@ class ResetPasswordType extends AbstractApiType
     /**
      * @param OptionsResolver $resolver
      */
-    public function configureOptions(OptionsResolver $resolver)
+    public function configureOptions(OptionsResolver $resolver): void
     {
         parent::configureOptions($resolver);
 
@@ -42,7 +42,7 @@ class ResetPasswordType extends AbstractApiType
     /**
      * {@inheritdoc}
      */
-    public function getBlockPrefix()
+    public function getBlockPrefix(): string
     {
         return 'resetPassword';
     }

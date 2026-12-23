@@ -25,7 +25,7 @@ abstract class AbstractFilterType extends AbstractApiType
     /**
      * string[]
      */
-    public const excluded = ['sort', 'page', 'limit'];
+    public const array excluded = ['sort', 'page', 'limit'];
 
     protected ?string $entityClass = null;
 

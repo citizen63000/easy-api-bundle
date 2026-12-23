@@ -5,10 +5,10 @@ namespace EasyApiBundle\Model;
 class FilterResult
 {
     /** @var array  */
-    protected $results = [];
+    protected array $results = [];
 
     /** @var int  */
-    protected $nbResults = 0;
+    protected int $nbResults = 0;
 
     /**
      * @return array

@@ -18,7 +18,7 @@ class FormErrorsSerializer
     /**
      * @var Logger
      */
-    private $logger;
+    private Logger $logger;
 
     /**
      * FormErrorsSerializer constructor.

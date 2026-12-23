@@ -7,7 +7,7 @@ class ResetPassword
     /**
      * @var string
      */
-    private $username;
+    private string $username;
 
     /**
      * @return string
@@ -20,7 +20,7 @@ class ResetPassword
     /**
      * @param string $username
      */
-    public function setUsername(string $username)
+    public function setUsername(string $username): void
     {
         $this->username = $username;
     }
