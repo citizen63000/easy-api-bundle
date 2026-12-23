@@ -113,7 +113,7 @@ La configuration utilise `processUncoveredFiles=false` : les anciens wrappers no
 
 ### Dépréciations
 
-`phpunit.xml.dist` définit `SYMFONY_DEPRECATIONS_HELPER=weak` par défaut. Les dépréciations restent affichées mais ne font pas échouer la suite, notamment celles de PHP 8.4 sur les paramètres implicitement nullables. Une CI peut imposer une valeur plus stricte via la variable d'environnement.
+`phpunit.xml.dist` définit `SYMFONY_DEPRECATIONS_HELPER=strict` par défaut. Les paramètres nullable doivent être déclarés explicitement, par exemple `?int $page = null`. Le lint complet, PHPUnit et la couverture passent sans dépréciation PHP 8.4 ; toute nouvelle notice fait échouer la validation. La variable d'environnement peut être remplacée temporairement pour diagnostiquer des dépendances.
 
 ## Écrire et faire évoluer les tests
 
@@ -179,7 +179,6 @@ Les valeurs sont exposées sous forme de paramètres aplatis, par exemple `easy_
 
 Ces points sont documentés pour éviter de les confondre avec des comportements validés :
 
-- Plusieurs paramètres implicitement nullables déclenchent des dépréciations sous PHP 8.4.
 - La valeur par défaut `traits.crud_list` référence `CrudListControllerTrait`, absent du projet ; le trait présent est `CrudFilteredListControllerTrait`.
 - Certains wrappers dépréciés vers `easy-api-core` ont des références de namespaces à vérifier avant de les charger.
 - Des défauts métier existants n'ont pas été corrigés lors de la mise en place des tests, notamment les critères de `UserProvider::findUser()`, le paramètre de répertoire ignoré dans `MediaUploaderDirectoryNamer`, l'absence de contrôle de rôle dans `CrudUpdateControllerTrait` et l'appel à `ListFilter::countResults()` avec un argument supplémentaire.

@@ -23,6 +23,6 @@
 
     <php>
         <env name="APP_ENV" value="test" force="true"/>
-        <env name="SYMFONY_DEPRECATIONS_HELPER" value="weak"/>
+        <env name="SYMFONY_DEPRECATIONS_HELPER" value="strict"/>
     </php>
 </phpunit>

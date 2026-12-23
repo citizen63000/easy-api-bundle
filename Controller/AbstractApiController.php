@@ -104,14 +104,14 @@ abstract class AbstractApiController extends AbstractFOSRestController
         return static::renderEntityResponse($entity, $serializationGroups ?? static::serializationGroups, $serializationAttributes ?? static::serializationAttributes, [], Response::HTTP_OK, [], static::useSerializerCache);
     }
 
-    protected function getEntityListAction(string $entityClass = null, ?array $serializationGroups = null, ?array $serializationAttributes = null): Response
+    protected function getEntityListAction(?string $entityClass = null, ?array $serializationGroups = null, ?array $serializationAttributes = null): Response
     {
         $entities = $this->getRepository($entityClass ?? static::entityClass)->findAll();
 
         return static::renderEntityResponse($entities, $serializationGroups ?? static::listSerializationGroups, $serializationAttributes ?? static::listSerializationAttributes);
     }
 
-    protected function getEntityListOrderedAction(string $entityClass = null, ?array $serializationGroups = null, ?array $serializationAttributes = null): Response
+    protected function getEntityListOrderedAction(?string $entityClass = null, ?array $serializationGroups = null, ?array $serializationAttributes = null): Response
     {
         $entities = $this->getRepository($entityClass ?? static::entityClass)->findBy([], ['rank' => 'ASC']);
 

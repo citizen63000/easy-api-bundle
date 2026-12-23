@@ -53,7 +53,7 @@ class EntitySerializer
     /**
      * @throws InvalidArgumentException
      */
-    public function initCache(AbstractBaseEntity $entity, array $context, string $format = JsonEncoder::FORMAT, CacheItem $item = null): string
+    public function initCache(AbstractBaseEntity $entity, array $context, string $format = JsonEncoder::FORMAT, ?CacheItem $item = null): string
     {
         $item = $item ?? $this->cache->getItem(static::getSerializerCacheName($entity));
         $serializedEntity = $this->serializer->serialize($entity, $format, $context);

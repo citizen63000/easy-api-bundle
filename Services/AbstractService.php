@@ -107,7 +107,7 @@ abstract class AbstractService implements ServiceSubscriberInterface
      * @final since version 3.4
      *
      */
-    protected function render(string $view, array $parameters = [], Response $response = null): ?Response
+    protected function render(string $view, array $parameters = [], ?Response $response = null): ?Response
     {
         if ($this->container->has('templating')) {
             $content = $this->container->get('templating')->render($view, $parameters);

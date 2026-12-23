@@ -65,7 +65,7 @@ class FilterModel
     /**
      * @param array|null $defaultSort
      */
-    public function setDefaultSort(array $defaultSort = null): void
+    public function setDefaultSort(?array $defaultSort = null): void
     {
         $this->defaultSort = $defaultSort;
     }
@@ -145,7 +145,7 @@ class FilterModel
     /**
      * @param int|null $page
      */
-    public function setPage(int $page = null): void
+    public function setPage(?int $page = null): void
     {
         if (null !== $page) {
             $this->page = $page;
@@ -163,7 +163,7 @@ class FilterModel
     /**
      * @param int|null $limit
      */
-    public function setLimit(int $limit = null): void
+    public function setLimit(?int $limit = null): void
     {
         if (null !== $limit) {
             $this->limit = $limit;

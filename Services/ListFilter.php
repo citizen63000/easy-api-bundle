@@ -70,7 +70,7 @@ class ListFilter extends AbstractService
      * @throws ORM\NoResultException
      * @throws ORM\NonUniqueResultException
      */
-    protected function paginateResult(QueryBuilder $qb, int $page = null, int $limit = null)
+    protected function paginateResult(QueryBuilder $qb, ?int $page = null, ?int $limit = null)
     {
         return AbstractRepository::paginateResult($qb, $page, $limit);
     }
@@ -79,7 +79,7 @@ class ListFilter extends AbstractService
      * @throws ORM\NoResultException
      * @throws ORM\NonUniqueResultException
      */
-    protected function countResults(QueryBuilder $qb, int $page = null, int $limit = null): int
+    protected function countResults(QueryBuilder $qb, ?int $page = null, ?int $limit = null): int
     {
         return (int) AbstractRepository::paginateResult($qb, $page, $limit, true);
     }

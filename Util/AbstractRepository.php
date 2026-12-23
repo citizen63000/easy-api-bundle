@@ -70,7 +70,7 @@ abstract class AbstractRepository extends EntityRepository
      * @return array with start and end offsets
      *
      */
-    protected static function validatePagination(int $page = null, int $resultsPerPage = null)
+    protected static function validatePagination(?int $page = null, ?int $resultsPerPage = null)
     {
         if ((null !== $page) && !preg_match('#^[0-9]*[1-9]\d*$#', $page)) {
             throw new ApiProblemException(
@@ -99,7 +99,7 @@ abstract class AbstractRepository extends EntityRepository
      *
      * @throws ApiProblemException
      */
-    public static function validateSort(array $fields, string $sort = null)
+    public static function validateSort(array $fields, ?string $sort = null)
     {
         if (null === $sort) {
             return $sort;
@@ -134,7 +134,7 @@ abstract class AbstractRepository extends EntityRepository
      * @return mixed
      * @throws NonUniqueResultException|NoResultException
      */
-    public function filter(FilterModel $search, $count = false, QueryBuilder $qb = null)
+    public function filter(FilterModel $search, $count = false, ?QueryBuilder $qb = null)
     {
         $qb = $qb ?? $this->createQueryBuilder('q');
 
@@ -152,7 +152,7 @@ abstract class AbstractRepository extends EntityRepository
      * @throws NoResultException
      * @throws NonUniqueResultException
      */
-    public static function paginateResult(QueryBuilder $qb, int $page = null, int $limit = null, bool $count = false)
+    public static function paginateResult(QueryBuilder $qb, ?int $page = null, ?int $limit = null, bool $count = false)
     {
         if ($count) {
             $qb->select($qb->expr()->count(1));

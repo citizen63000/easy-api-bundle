@@ -20,7 +20,7 @@ class ApiProblemException extends HttpException
      * @param array           $headers
      * @param int             $code
      */
-    public function __construct(ApiProblem $apiProblem, \Exception $previous = null, array $headers = [], $code = 0)
+    public function __construct(ApiProblem $apiProblem, ?\Exception $previous = null, array $headers = [], $code = 0)
     {
         $this->apiProblem = $apiProblem;
         parent::__construct($apiProblem->getStatusCode(), 'API Problem', $previous, $headers, $code);
