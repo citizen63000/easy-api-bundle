@@ -1,0 +1,21 @@
+# Files not needed by applications installing this bundle from a distribution archive.
+/.gitattributes export-ignore
+/.gitignore export-ignore
+/.idea export-ignore
+/.php-cs-fixer.php export-ignore
+/.php-cs-fixer.cache export-ignore
+/.phpunit.cache export-ignore
+/.phpunit.result.cache export-ignore
+/.php_cs.cache export-ignore
+/AGENTS.md export-ignore
+/Makefile export-ignore
+/Dockerfile export-ignore
+/docker-compose.yml export-ignore
+/_config.yml export-ignore
+/build export-ignore
+/composer.lock export-ignore
+/coverage export-ignore
+/phpunit.xml export-ignore
+/phpunit.xml.dist export-ignore
+/tests export-ignore
+/vendor export-ignore

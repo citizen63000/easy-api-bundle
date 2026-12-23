@@ -43,6 +43,7 @@ easy-api-bundle/
 │   ├── Services/
 │   ├── Util/
 │   └── Validator/
+├── .gitattributes              # Exclusions des archives de distribution
 ├── composer.json               # Autoload-dev et script test
 ├── phpunit.xml.dist            # Suite, couverture et environnement de test
 ├── docker-compose.yml          # Service Docker nommé app
@@ -50,6 +51,12 @@ easy-api-bundle/
 ├── Makefile                    # Commandes de développement
 └── README.md                   # Documentation fonctionnelle du bundle
 ```
+
+## Distribution Composer
+
+Le fichier `.gitattributes` marque les tests, la configuration PHPUnit, Docker et les autres fichiers réservés au développement avec `export-ignore`. Ils restent disponibles dans le dépôt pour les contributeurs, mais sont exclus des archives de distribution utilisées par les applications qui installent le bundle.
+
+Ne pas retirer ces exclusions lors de l'ajout de fichiers de développement. Le code du bundle, `Resources/`, `composer.json`, `README.md` et `LICENSE` doivent rester dans l'archive. Vérifier le contenu avec `git archive --worktree-attributes --format=tar HEAD | tar -tf -` après toute modification de `.gitattributes`.
 
 ## Environnement de développement
 
