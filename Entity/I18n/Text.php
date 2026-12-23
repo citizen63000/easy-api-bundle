@@ -4,15 +4,15 @@ namespace EasyApiBundle\Entity\I18n;
 
 class Text
 {
-    private int $id;
+    private ?int $id = null;
 
-    private string $environment;
+    private ?string $environment = null;
 
-    private string $code;
+    private ?string $code = null;
 
-    private string $value;
+    private ?string $value = null;
 
-    public function getId(): int
+    public function getId(): ?int
     {
         return $this->id;
     }
@@ -24,7 +24,7 @@ class Text
         return $this;
     }
 
-    public function getEnvironment(): string
+    public function getEnvironment(): ?string
     {
         return $this->environment;
     }
@@ -36,7 +36,7 @@ class Text
         return $this;
     }
 
-    public function getCode(): string
+    public function getCode(): ?string
     {
         return $this->code;
     }
@@ -55,7 +55,7 @@ class Text
         return $this;
     }
 
-    public function getValue(): string
+    public function getValue(): ?string
     {
         return $this->value;
     }

@@ -4,19 +4,19 @@ namespace EasyApiBundle\Form\Model;
 
 class FilterModel
 {
-    private array $defaultSort = [];
+    private ?array $defaultSort = [];
 
     private array $fields = [];
 
     private array $sortFields = [];
 
-    private string $entityClass;
+    private ?string $entityClass = null;
 
-    private string $sort;
+    private ?string $sort = null;
 
-    private int $page;
+    private ?int $page = null;
 
-    private int $limit;
+    private ?int $limit = null;
 
     /**
      * FilterModel constructor.
@@ -96,9 +96,9 @@ class FilterModel
     }
 
     /**
-     * @return string
+     * @return string|null
      */
-    public function getEntityClass(): string
+    public function getEntityClass(): ?string
     {
         return $this->entityClass;
     }

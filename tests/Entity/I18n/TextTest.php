@@ -14,6 +14,9 @@ final class TextTest extends TestCase
         $text = new Text();
 
         self::assertNull($text->getId());
+        self::assertNull($text->getEnvironment());
+        self::assertNull($text->getCode());
+        self::assertNull($text->getValue());
         self::assertSame($text, $text->setEnvironment('FR'));
         self::assertSame($text, $text->setCode('home.title'));
         self::assertSame($text, $text->setValue('Bienvenue'));

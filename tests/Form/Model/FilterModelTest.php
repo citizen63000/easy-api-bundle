@@ -17,9 +17,18 @@ final class FilterModelTest extends TestCase
         self::assertSame([], $model->getDefaultSort());
         self::assertSame([], $model->getFields());
         self::assertSame([], $model->getSortFields());
+        self::assertNull($model->getEntityClass());
         self::assertNull($model->getSort());
         self::assertNull($model->getPage());
         self::assertNull($model->getLimit());
+    }
+
+    public function testDefaultSortCanBeResetToNull(): void
+    {
+        $model = new FilterModel();
+        $model->setDefaultSort(null);
+
+        self::assertNull($model->getDefaultSort());
     }
 
     public function testDeclaredAccessorsAndFirstResult(): void
