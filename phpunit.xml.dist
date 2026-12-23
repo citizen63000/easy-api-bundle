@@ -18,7 +18,6 @@
         <exclude>
             <directory>tests</directory>
             <directory>vendor</directory>
-            <directory>Form/Type/User</directory>
         </exclude>
     </coverage>
 

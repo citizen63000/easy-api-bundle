@@ -66,13 +66,12 @@ Le répertoire du projet est monté dans `/app` et le `working_dir` du service `
 
 ### État mesuré
 
-- **37 fichiers de test**, **145 tests**, **554 assertions**.
-- **1 test skippé** : chargement de `ResetPasswordType`, dont la signature `buildForm()` est incompatible avec son parent.
+- **37 fichiers de test**, **147 tests**, **562 assertions**, aucun test skippé.
 - **46 fichiers PHP** dans `tests/` (tests et fixtures) passent `php -l`.
-- Dernier rapport `--coverage-text`, sur les classes chargées par la suite et hors `Form/Type/User` :
-  - classes : **59,62 %** (31/52) ;
-  - méthodes : **68,04 %** (215/316) ;
-  - lignes : **55,49 %** (591/1065).
+- Dernier rapport `--coverage-text` avec la configuration actuelle :
+  - classes : **59,26 %** (32/54) ;
+  - méthodes : **67,70 %** (218/322) ;
+  - lignes : **52,99 %** (603/1138).
 
 Mettre à jour ces chiffres lorsque la suite ou le périmètre de couverture change.
 
@@ -110,7 +109,7 @@ docker compose exec -T -e XDEBUG_MODE=coverage app \
 
 Le rapport HTML est écrit dans `coverage/index.html`, répertoire ignoré par Git.
 
-La configuration utilise `processUncoveredFiles=false` : les anciens wrappers non testés ne sont pas chargés uniquement pour la couverture. L'exclusion de `Form/Type/User` évite notamment le chargement de `ResetPasswordType`. Ces métriques ne représentent donc pas une couverture exhaustive de tous les fichiers source.
+La configuration utilise `processUncoveredFiles=false` : les anciens wrappers non testés ne sont pas chargés uniquement pour la couverture. Ces métriques ne représentent donc pas une couverture exhaustive de tous les fichiers source.
 
 ### Dépréciations
 
@@ -180,7 +179,6 @@ Les valeurs sont exposées sous forme de paramètres aplatis, par exemple `easy_
 
 Ces points sont documentés pour éviter de les confondre avec des comportements validés :
 
-- `ResetPasswordType::buildForm()` n'a pas le type `void` requis par `AbstractApiType`, ce qui provoque une erreur fatale au chargement. Le test correspondant est skippé.
 - Plusieurs paramètres implicitement nullables déclenchent des dépréciations sous PHP 8.4.
 - La valeur par défaut `traits.crud_list` référence `CrudListControllerTrait`, absent du projet ; le trait présent est `CrudFilteredListControllerTrait`.
 - Certains wrappers dépréciés vers `easy-api-core` ont des références de namespaces à vérifier avant de les charger.
