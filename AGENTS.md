@@ -35,12 +35,12 @@ Le répertoire du projet est monté dans `/app` et le `working_dir` du service `
 
 ### État mesuré
 
-- **47 fichiers de test**, **214 tests**, **817 assertions**, aucun test skippé.
-- **56 fichiers PHP** dans `tests/` (tests et fixtures) passent `php -l`.
+- **46 fichiers de test**, **211 tests**, **809 assertions**, aucun test skippé.
+- **55 fichiers PHP** dans `tests/` (tests et fixtures) passent `php -l`.
 - Dernier rapport `--coverage-text` avec la configuration actuelle :
-  - classes : **80,00 %** (44/55) ;
-  - méthodes : **92,77 %** (295/318) ;
-  - lignes : **91,65 %** (1032/1126).
+  - classes : **81,13 %** (43/53) ;
+  - méthodes : **93,59 %** (292/312) ;
+  - lignes : **96,87 %** (1020/1053).
 
 Mettre à jour ces chiffres lorsque la suite ou le périmètre de couverture change.
 
@@ -136,7 +136,6 @@ Ces points sont documentés pour éviter de les confondre avec des comportements
 
 - La valeur par défaut `traits.crud_list` référence `CrudListControllerTrait`, absent du projet ; le trait présent est `CrudFilteredListControllerTrait`.
 - Des défauts métier existants n'ont pas été corrigés lors de la mise en place des tests, notamment les critères de `UserProvider::findUser()`, le paramètre de répertoire ignoré dans `MediaUploaderDirectoryNamer`, l'absence de contrôle de rôle dans `CrudUpdateControllerTrait` et l'appel à `ListFilter::countResults()` avec un argument supplémentaire.
-- `Form/Type/User/UserType.php` référence les classes absentes `Entity/User/User` et `Entity/User/Mail`, ainsi que les constantes de validation `ANONYMOUS_PREFIX` et `MAIL_REGEX` non définies dans le projet. Ses règles métier doivent être clarifiées avant d'écrire ses tests.
 - `Services/User/Tracking::getTokenIdentifier()` dépend de `Namshi\JOSE\JWS`, absent des dépendances installées.
 - `UserManagementController::getMe()` imbrique le contexte `attributes` dans la sérialisation ; ce défaut doit être corrigé séparément avec un test de régression.
 - Le `Makefile` contient encore des cibles legacy (`connect`, `clean-code`). Préférer les commandes `docker compose exec -T app ...` documentées ici.
