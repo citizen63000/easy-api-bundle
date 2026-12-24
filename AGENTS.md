@@ -78,7 +78,7 @@ docker compose exec -T -e XDEBUG_MODE=coverage app \
 
 Le rapport HTML est écrit dans `coverage/index.html`, répertoire ignoré par Git.
 
-La configuration utilise `processUncoveredFiles=true`. Les trois wrappers sans comportement propre encore présents (`Model/EntityConfiguration.php`, `Model/EntityField.php` et `Util/ApiProblem.php`) sont exclus explicitement dans `phpunit.xml.dist` ; les autres fichiers source sont inclus dans les métriques.
+La configuration utilise `processUncoveredFiles=true`. Le wrapper sans comportement propre `Util/ApiProblem.php` est exclu explicitement dans `phpunit.xml.dist` ; les autres fichiers source sont inclus dans les métriques.
 
 ### Dépréciations
 

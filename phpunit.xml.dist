@@ -18,8 +18,6 @@
         <exclude>
             <directory>tests</directory>
             <directory>vendor</directory>
-            <file>Model/EntityConfiguration.php</file>
-            <file>Model/EntityField.php</file>
             <file>Util/ApiProblem.php</file>
         </exclude>
     </coverage>
