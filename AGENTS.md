@@ -35,12 +35,12 @@ Le répertoire du projet est monté dans `/app` et le `working_dir` du service `
 
 ### État mesuré
 
-- **46 fichiers de test**, **211 tests**, **809 assertions**, aucun test skippé.
+- **46 fichiers de test**, **228 tests**, **863 assertions**, aucun test skippé.
 - **55 fichiers PHP** dans `tests/` (tests et fixtures) passent `php -l`.
 - Dernier rapport `--coverage-text` avec la configuration actuelle :
-  - classes : **81,13 %** (43/53) ;
-  - méthodes : **93,59 %** (292/312) ;
-  - lignes : **96,87 %** (1020/1053).
+  - classes : **84,91 %** (45/53) ;
+  - méthodes : **94,97 %** (302/318) ;
+  - lignes : **97,37 %** (1073/1102).
 
 Mettre à jour ces chiffres lorsque la suite ou le périmètre de couverture change.
 
@@ -135,8 +135,7 @@ Pour la configuration `easy_api`, les traits CRUD et les paramètres `easy_api.*
 Ces points sont documentés pour éviter de les confondre avec des comportements validés :
 
 - La valeur par défaut `traits.crud_list` référence `CrudListControllerTrait`, absent du projet ; le trait présent est `CrudFilteredListControllerTrait`.
-- Des défauts métier existants n'ont pas été corrigés lors de la mise en place des tests, notamment les critères de `UserProvider::findUser()`, le paramètre de répertoire ignoré dans `MediaUploaderDirectoryNamer`, l'absence de contrôle de rôle dans `CrudUpdateControllerTrait` et l'appel à `ListFilter::countResults()` avec un argument supplémentaire.
-- `Services/User/Tracking::getTokenIdentifier()` dépend de `Namshi\JOSE\JWS`, absent des dépendances installées.
+- Des défauts métier existants n'ont pas été corrigés lors de la mise en place des tests, notamment le paramètre de répertoire ignoré dans `MediaUploaderDirectoryNamer` et l'appel à `ListFilter::countResults()` avec un argument supplémentaire.
 - `UserManagementController::getMe()` imbrique le contexte `attributes` dans la sérialisation ; ce défaut doit être corrigé séparément avec un test de régression.
 - Le `Makefile` contient encore des cibles legacy (`connect`, `clean-code`). Préférer les commandes `docker compose exec -T app ...` documentées ici.
 

@@ -63,14 +63,14 @@ class FileManagerTest extends TestCase
         $path = $this->createTemporaryFile($content);
         $fileManager = new FileManager($this->createMock(StorageInterface::class));
 
-        $response = $fileManager->getFileStreamedResponse($path, 'report.txt');
+        $response = $fileManager->getFileStreamedResponse($path, 'report final.txt');
 
         self::assertInstanceOf(StreamedResponse::class, $response);
         self::assertSame(200, $response->getStatusCode());
         self::assertSame('text/plain', $response->headers->get('Content-Type'));
         self::assertSame('binary', $response->headers->get('Content-Transfer-Encoding'));
         self::assertSame((string) strlen($content), $response->headers->get('Content-Length'));
-        self::assertSame('attachment; filename="report.txt"', $response->headers->get('Content-Disposition'));
+        self::assertSame('attachment; filename="report final.txt"', $response->headers->get('Content-Disposition'));
 
         ob_start();
         try {
@@ -105,23 +105,32 @@ class FileManagerTest extends TestCase
     {
         $fileManager = new FileManager($this->createMock(StorageInterface::class));
 
-        $this->expectException(\PHPUnit\Util\Exception::class);
+        $this->expectException(\InvalidArgumentException::class);
         $fileManager->createFromWebUrl(\stdClass::class, 'unused');
     }
 
-    public function testGetFileStreamedResponseConvertsReadFailureToApiProblem(): void
+    public function testCreateFromWebUrlRejectsMissingMediaClass(): void
     {
         $fileManager = new FileManager($this->createMock(StorageInterface::class));
-        set_error_handler(static function (int $severity, string $message): bool {
-            throw new \ErrorException($message);
-        });
 
-        try {
-            $this->expectException(ApiProblemException::class);
-            $fileManager->getFileStreamedResponse('/path/that/does/not/exist', 'missing.txt');
-        } finally {
-            restore_error_handler();
-        }
+        $this->expectException(\InvalidArgumentException::class);
+        $fileManager->createFromWebUrl('App\\Entity\\MissingMedia', 'unused');
+    }
+
+    public function testGetFileStreamedResponseConvertsMissingFileToApiProblem(): void
+    {
+        $fileManager = new FileManager($this->createMock(StorageInterface::class));
+
+        $this->expectException(ApiProblemException::class);
+        $fileManager->getFileStreamedResponse('/path/that/does/not/exist', 'missing.txt');
+    }
+
+    public function testGetFileStreamedResponseRejectsDirectory(): void
+    {
+        $fileManager = new FileManager($this->createMock(StorageInterface::class));
+
+        $this->expectException(ApiProblemException::class);
+        $fileManager->getFileStreamedResponse(sys_get_temp_dir(), 'directory');
     }
 
     private function createTemporaryFile(string $content): string

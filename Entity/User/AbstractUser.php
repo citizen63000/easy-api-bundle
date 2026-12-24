@@ -32,12 +32,16 @@ abstract class AbstractUser extends AbstractBaseUniqueEntity implements UserInte
     #[ORM\Column(type: 'array')]
     protected array $roles = [];
 
-    /** Implement it if necessary */
+    /**
+     * @deprecated This placeholder will be removed in the next major version. Override it if password authentication is required.
+     */
     public function getPassword(): string
     {
     }
 
-    /** Implement it if necessary */
+    /**
+     * @deprecated This legacy placeholder will be removed in the next major version.
+     */
     public function getSalt(): string
     {
     }
@@ -61,6 +65,11 @@ abstract class AbstractUser extends AbstractBaseUniqueEntity implements UserInte
     public function getUsername(): string
     {
         return $this->username;
+    }
+
+    public function getUserIdentifier(): string
+    {
+        return $this->username ?? '';
     }
 
     /**

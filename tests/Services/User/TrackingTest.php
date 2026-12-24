@@ -8,6 +8,8 @@ use Doctrine\Persistence\ObjectRepository;
 use EasyApiBundle\Services\User\Tracking;
 use EasyApiBundle\Tests\Fixtures\Entity\TestConnectionHistory;
 use EasyApiBundle\Tests\Fixtures\Entity\TestUser;
+use Lexik\Bundle\JWTAuthenticationBundle\Exception\JWTDecodeFailureException;
+use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -121,6 +123,77 @@ class TrackingTest extends TestCase
         $tracking->updateLastAction($user, $this->createRequest(), 'jwt');
 
         self::assertSame(['jwt'], $tracking->tokenIdentifiers);
+    }
+
+    public function testGetTokenIdentifierUsesSessionStateFromVerifiedPayload(): void
+    {
+        $tokenManager = $this->createMock(JWTTokenManagerInterface::class);
+        $tokenManager->expects(self::once())
+            ->method('parse')
+            ->with('jwt')
+            ->willReturn(['session_state' => 'session-id']);
+        $tracking = $this->createTrackingWithTokenManager($tokenManager);
+
+        self::assertSame('session-id', $tracking->getTokenIdentifier('jwt'));
+    }
+
+    public function testGetTokenIdentifierFallsBackToPayloadSegment(): void
+    {
+        $tokenManager = $this->createMock(JWTTokenManagerInterface::class);
+        $tokenManager->expects(self::once())
+            ->method('parse')
+            ->with('header.payload.signature')
+            ->willReturn([]);
+        $tracking = $this->createTrackingWithTokenManager($tokenManager);
+
+        self::assertSame('payload', $tracking->getTokenIdentifier('header.payload.signature'));
+    }
+
+    public function testGetTokenIdentifierRejectsMalformedToken(): void
+    {
+        $tokenManager = $this->createMock(JWTTokenManagerInterface::class);
+        $tokenManager->method('parse')->willReturn([]);
+        $tracking = $this->createTrackingWithTokenManager($tokenManager);
+
+        $this->expectException(\UnexpectedValueException::class);
+        $this->expectExceptionMessage('Malformed JWT token.');
+        $tracking->getTokenIdentifier('malformed');
+    }
+
+    public function testGetTokenIdentifierPropagatesDecodeFailure(): void
+    {
+        $tokenManager = $this->createMock(JWTTokenManagerInterface::class);
+        $tokenManager->method('parse')->willThrowException(new JWTDecodeFailureException(
+            JWTDecodeFailureException::UNVERIFIED_TOKEN,
+            'Invalid signature'
+        ));
+        $tracking = $this->createTrackingWithTokenManager($tokenManager);
+
+        $this->expectException(JWTDecodeFailureException::class);
+        $this->expectExceptionMessage('Invalid signature');
+        $tracking->getTokenIdentifier('jwt');
+    }
+
+    public function testGetTokenIdentifierRequiresTokenManager(): void
+    {
+        $tracking = new Tracking(
+            $this->createMock(ContainerInterface::class),
+            $this->createMock(LoggerInterface::class)
+        );
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('A JWT token manager is required to read the token identifier.');
+        $tracking->getTokenIdentifier('jwt');
+    }
+
+    private function createTrackingWithTokenManager(JWTTokenManagerInterface $tokenManager): Tracking
+    {
+        return new Tracking(
+            $this->createMock(ContainerInterface::class),
+            $this->createMock(LoggerInterface::class),
+            null,
+            $tokenManager
+        );
     }
 
     private function createContainer(Registry $registry): ContainerInterface

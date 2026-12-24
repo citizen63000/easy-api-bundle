@@ -28,6 +28,8 @@ trait CrudUpdateControllerTrait
     #[Route(path: '/{id}', name: '_update', requirements: ['id' => '\d+'], methods: ['PUT'])]
     public function update(Request $request): Response
     {
+        $this->checkUpdateRoles();
+
         return $this->doUpdateEntity($request, $this->getEntityOfRequest($request));
     }
 }

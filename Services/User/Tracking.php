@@ -6,7 +6,8 @@ use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use EasyApiBundle\Entity\User\AbstractConnectionHistory;
 use EasyApiBundle\Entity\User\AbstractConnectionHistory as ConnectionHistory;
 use EasyApiBundle\Services\AbstractService;
-use Namshi\JOSE\JWS;
+use Lexik\Bundle\JWTAuthenticationBundle\Exception\JWTDecodeFailureException;
+use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -19,11 +20,17 @@ class Tracking extends AbstractService
     public const TRACKING_ENABLE_PARAMETER = 'easy_api.user_tracking.enable';
 
     protected LoggerInterface $logger;
+    protected ?JWTTokenManagerInterface $tokenManager;
 
-    public function __construct(ContainerInterface $container, LoggerInterface $logger, ?TokenStorageInterface $tokenStorage = null)
-    {
+    public function __construct(
+        ContainerInterface $container,
+        LoggerInterface $logger,
+        ?TokenStorageInterface $tokenStorage = null,
+        ?JWTTokenManagerInterface $tokenManager = null
+    ) {
         parent::__construct($container, $tokenStorage);
         $this->logger = $logger;
+        $this->tokenManager = $tokenManager;
     }
 
     /**
@@ -85,17 +92,27 @@ class Tracking extends AbstractService
     }
 
     /**
-     * take JTI (token identifier) if exist in payload, if not exists use payload as identifier.
+     * Take session_state if it exists, otherwise use the payload segment as identifier.
      *
      * @return mixed|string
+     * @throws JWTDecodeFailureException
      */
     public function getTokenIdentifier(string $token)
     {
-        $payload = JWS::load($token)->getPayload();
+        if (null === $this->tokenManager) {
+            throw new \LogicException('A JWT token manager is required to read the token identifier.');
+        }
+
+        $payload = $this->tokenManager->parse($token);
         if (isset($payload['session_state'])) {
             return $payload['session_state'];
         }
 
-        return explode('.', $token)[1];
+        $tokenParts = explode('.', $token);
+        if (!isset($tokenParts[1])) {
+            throw new \UnexpectedValueException('Malformed JWT token.');
+        }
+
+        return $tokenParts[1];
     }
 }

@@ -206,6 +206,7 @@ protected static function assertMyAssertion($key, $parameter, $value): void
 
 ## Performance optimization
 
+- When `useSerializerCache` is enabled, every entry is hashed by entity, format and serialization context. CRUD mutations delete all variants sharing the entity's key prefix, without invalidating other entities. Contexts containing objects, resources or closures bypass the cache. Prefix invalidation requires a Symfony Cache `AdapterInterface` pool.
 - Implement `Symfony\Component\Serializer\Normalizer\CacheableSupportsMethodInterface` on normalizers (see https://symfony.com/doc/current/serializer/custom_normalizer.html)
 - see https://symfony.com/doc/current/performance.html
 

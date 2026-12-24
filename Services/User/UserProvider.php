@@ -3,8 +3,8 @@
 namespace EasyApiBundle\Services\User;
 
 use Doctrine\ORM\EntityManagerInterface;
-use Lexik\Bundle\JWTAuthenticationBundle\Exception\UserNotFoundException;
 use Symfony\Component\Security\Core\Exception\UnsupportedUserException;
+use Symfony\Component\Security\Core\Exception\UserNotFoundException;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Security\Core\User\UserProviderInterface;
 
@@ -33,13 +33,7 @@ class UserProvider implements UserProviderInterface
      */
     public function loadUserByUsername(string $username): UserInterface
     {
-        $user = $this->findUser($username);
-
-        if (!$user) {
-            throw new UserNotFoundException(sprintf('User with username "%s" does not exist.', $username));
-        }
-
-        return $user;
+        return $this->loadUserByIdentifier($username);
     }
 
     public function refreshUser(UserInterface $user): UserInterface
@@ -48,8 +42,12 @@ class UserProvider implements UserProviderInterface
             throw new UnsupportedUserException(sprintf('Expected an instance of %s, but got "%s".', $this->getUserClass(), get_class($user)));
         }
 
-        if (null === $reloadedUser = $this->findUser($user->getUsername())) {
-            throw new \Exception(sprintf('User with username "%s" could not be reloaded.', $user->getUsername()));
+        $identifier = $user->getUserIdentifier();
+        if (null === $reloadedUser = $this->findUser($identifier)) {
+            throw $this->createUserNotFoundException(
+                $identifier,
+                sprintf('User with identifier "%s" could not be reloaded.', $identifier)
+            );
         }
 
         return $reloadedUser;
@@ -64,7 +62,7 @@ class UserProvider implements UserProviderInterface
 
     protected function findUser(string $username): ?UserInterface
     {
-        return $this->entityManager->getRepository($this->getUserClass())->findOneBy(['username', $username]);
+        return $this->entityManager->getRepository($this->getUserClass())->findOneBy(['username' => $username]);
     }
 
     public function loadUserByIdentifier(string $identifier): UserInterface
@@ -72,9 +70,20 @@ class UserProvider implements UserProviderInterface
         $user = $this->findUser($identifier);
 
         if (!$user) {
-            throw new \Exception(sprintf('User with identifier "%s" does not exist.', $identifier));
+            throw $this->createUserNotFoundException(
+                $identifier,
+                sprintf('User with identifier "%s" does not exist.', $identifier)
+            );
         }
 
         return $user;
+    }
+
+    private function createUserNotFoundException(string $identifier, string $message): UserNotFoundException
+    {
+        $exception = new UserNotFoundException($message);
+        $exception->setUserIdentifier($identifier);
+
+        return $exception;
     }
 }

@@ -14,6 +14,7 @@ final class AbstractUserTest extends TestCase
         $user = new TestUser();
 
         self::assertNull($user->getEmail());
+        self::assertSame('', $user->getUserIdentifier());
 
         $user->setUsername('john.doe');
         $user->setEmail('john@example.com');

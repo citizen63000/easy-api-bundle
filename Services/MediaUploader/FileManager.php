@@ -5,9 +5,9 @@ namespace EasyApiBundle\Services\MediaUploader;
 use EasyApiBundle\Entity\MediaUploader\AbstractMedia;
 use EasyApiBundle\Exception\ApiProblemException;
 use EasyApiBundle\Util\ApiProblem;
-use PHPUnit\Util\Exception;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Vich\UploaderBundle\Storage\StorageInterface;
@@ -23,11 +23,11 @@ class FileManager
 
     public function createFromWebUrl(string $class, string $url): AbstractMedia
     {
-        /** @var AbstractMedia $media */
-        $media = new $class;
-        if (!$media instanceof AbstractMedia) {
-            throw new Exception(sprintf('%s must be an instance of AbstractMedia', $class));
+        if (!is_a($class, AbstractMedia::class, true)) {
+            throw new \InvalidArgumentException(sprintf('%s must be an instance of %s', $class, AbstractMedia::class));
         }
+
+        $media = new $class();
 
         $fileData = file_get_contents($url);
         $tmpFilePath = '/tmp/'.md5(uniqid());
@@ -48,22 +48,53 @@ class FileManager
      */
     public function getFileStreamedResponse(string $path, string $filename): StreamedResponse
     {
-        try {
-            $stream = fopen($path, 'r');
-        } catch (\Exception $e) {
-            throw new ApiProblemException(new ApiProblem(Response::HTTP_NOT_FOUND, sprintf(ApiProblem::ENTITY_NOT_FOUND, $filename)));
+        if (!is_file($path) || !is_readable($path)) {
+            throw $this->createFileNotFoundException($filename);
         }
 
-        $response = new StreamedResponse(function () use ($stream) {
-            stream_copy_to_stream($stream, fopen('php://output', 'w'));
-        });
+        $stream = @fopen($path, 'rb');
+        if (false === $stream) {
+            throw $this->createFileNotFoundException($filename);
+        }
 
-        $response->headers->set('Content-Type', mime_content_type($path));
-        $response->headers->set('Content-Transfer-Encoding', 'binary');
-        $response->headers->set('Content-Length', filesize($path));
-        $response->headers->set('Content-Disposition', "attachment; filename=\"$filename\"");
+        try {
+            $mimeType = @mime_content_type($path);
+            $stat = fstat($stream);
+            if (false === $stat || !isset($stat['size'])) {
+                throw $this->createFileNotFoundException($filename);
+            }
+
+            $response = new StreamedResponse(static function () use ($stream): void {
+                try {
+                    $output = fopen('php://output', 'wb');
+                    stream_copy_to_stream($stream, $output);
+                } finally {
+                    fclose($stream);
+                }
+            });
+
+            $response->headers->set('Content-Type', $mimeType ?: 'application/octet-stream');
+            $response->headers->set('Content-Transfer-Encoding', 'binary');
+            $response->headers->set('Content-Length', (string) $stat['size']);
+            $response->headers->set('Content-Disposition', HeaderUtils::makeDisposition(
+                HeaderUtils::DISPOSITION_ATTACHMENT,
+                $filename
+            ));
+        } catch (\Throwable $exception) {
+            fclose($stream);
+
+            throw $exception;
+        }
 
         return $response;
+    }
+
+    private function createFileNotFoundException(string $filename): ApiProblemException
+    {
+        return new ApiProblemException(new ApiProblem(
+            Response::HTTP_NOT_FOUND,
+            sprintf(ApiProblem::ENTITY_NOT_FOUND, $filename)
+        ));
     }
 
     /**
