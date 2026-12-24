@@ -4,53 +4,15 @@ Instructions pour les contributeurs et agents IA travaillant sur **citizen63000/
 
 ## Identité du projet
 
-- Package Composer : `citizen63000/easy-api-bundle`
-- Namespace principal : `EasyApiBundle\`
-- Type : bundle Symfony pour construire des API (contrôleurs CRUD, entités de base, filtres, JWT, médias et documentation).
-- Dépendance proche : `citizen63000/easy-api-core`, qui fournit plusieurs utilitaires réexportés ou étendus par ce bundle.
-- PHP : `^8.4` ; conteneur de développement en PHP 8.4.
-- Symfony : `^6.4` ; PHPUnit : `9.*`.
+Pour la présentation du bundle, les packages associés et les compatibilités, voir le [README](README.md), notamment les sections [Related bundles](README.md#related-bundles) et [Compatibility](README.md#compatibility). Les versions exactes des dépendances sont dans `composer.json`.
 
 Ce fichier décrit uniquement `easy-api-bundle`. Les anciennes références à `easy-api-core`, à son namespace `EasyApiCore\` et à ses 220 tests ne s'appliquent pas ici.
 
 ## Structure utile
 
-```text
-easy-api-bundle/
-├── Annotation/                 # Annotations pour la documentation des formulaires
-├── Controller/                 # Contrôleur API abstrait et gestion utilisateur
-├── DependencyInjection/        # Configuration et extension du bundle easy_api
-├── Entity/                     # Entités abstraites, utilisateurs, i18n et médias
-├── EventListener/              # Exceptions API, JWT et injection du FileManager
-├── Exception/                  # ApiProblemException
-├── Form/                       # Modèles, types et sérialisation des erreurs
-├── Model/                      # FilterResult et anciens wrappers de easy-api-core
-├── Resources/config/           # Services et configuration Vich
-├── Serializer/                 # Normalizers de médias publics/privés
-├── Services/                   # Filtres, cache de sérialisation, médias et utilisateurs
-├── Util/                       # Repository, traits CRUD et wrappers dépréciés
-├── Validator/                  # Contrainte et validateur de tri
-├── tests/
-│   ├── Fixtures/               # Entités concrètes réutilisables
-│   ├── Controller/
-│   ├── DependencyInjection/
-│   ├── Entity/
-│   ├── EventListener/
-│   ├── Exception/
-│   ├── Form/
-│   ├── Model/
-│   ├── Serializer/
-│   ├── Services/
-│   ├── Util/
-│   └── Validator/
-├── .gitattributes              # Exclusions des archives de distribution
-├── composer.json               # Autoload-dev et script test
-├── phpunit.xml.dist            # Suite, couverture et environnement de test
-├── docker-compose.yml          # Service Docker nommé app
-├── Dockerfile                  # PHP 8.4, Composer et Xdebug
-├── Makefile                    # Commandes de développement
-└── README.md                   # Documentation fonctionnelle du bundle
-```
+Pour le rôle et l'utilisation des composants, voir les sections [CRUD controllers](README.md#crud-controllers), [Base entities](README.md#base-entities), [Forms](README.md#forms), [API-DOC annotations](README.md#api-doc-annotations) et [Other components](README.md#other-components) du README.
+
+Les tests unitaires et leurs fixtures sont dans `tests/`. Les fichiers de développement (`.gitattributes`, `composer.json`, `phpunit.xml.dist`, `docker-compose.yml`, `Dockerfile` et `Makefile`) sont à la racine du dépôt.
 
 ## Distribution Composer
 
@@ -159,7 +121,6 @@ Les tests fonctionnels avec kernel, firewall, mappings Doctrine/Vich réels, rou
 ## Conventions du bundle
 
 - Autoload PSR-4 : `EasyApiBundle\` vers la racine du dépôt.
-- PHP 8.4 est la version minimale supportée.
 - Conserver le style du fichier modifié et des types de retour explicites pour le nouveau code.
 - Vérifier les versions réelles dans `composer.json` et `vendor/` avant d'utiliser une API Doctrine, Symfony ou Vich.
 - Ne pas modifier le `Dockerfile` pour une tâche limitée aux tests.
@@ -167,20 +128,7 @@ Les tests fonctionnels avec kernel, firewall, mappings Doctrine/Vich réels, rou
 
 ## Configuration du bundle
 
-L'extension utilise la racine `easy_api`. `user_class` est obligatoire :
-
-```yaml
-easy_api:
-    authentication: true
-    user_class: App\Entity\User\User
-    user_tracking:
-        enable: false
-        connection_history_class: null
-    traits:
-        crud: EasyApiBundle\Util\Controller\CrudControllerTrait
-```
-
-Les valeurs sont exposées sous forme de paramètres aplatis, par exemple `easy_api.user_class` et `easy_api.user_tracking.enable`. Voir `README.md` et `DependencyInjection/Configuration.php` pour toutes les options.
+Pour la configuration `easy_api`, les traits CRUD et les paramètres `easy_api.*`, voir la section [Configuration](README.md#configuration) du README et `DependencyInjection/Configuration.php`.
 
 ## Limites et défauts connus
 
@@ -203,9 +151,6 @@ Toute correction de ces défauts doit faire l'objet d'un changement distinct ave
 
 ## Ressources
 
-- Documentation du bundle : `README.md`
-- Package core associé : https://github.com/citizen63000/easy-api-core
-- Tests fonctionnels associés : https://github.com/citizen63000/easy-api-tests
 - PHPUnit : https://phpunit.readthedocs.io/
 - Symfony : https://symfony.com/doc/6.4/index.html
 - Doctrine ORM : https://www.doctrine-project.org/projects/orm.html
