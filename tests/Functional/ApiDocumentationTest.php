@@ -3,7 +3,17 @@
 namespace EasyApiBundle\Tests\Functional;
 
 use EasyApiBundle\Tests\Functional\Fixtures\Entity\Article;
+use EasyApiBundle\Tests\Functional\Fixtures\Entity\Media;
+use Nelmio\ApiDocBundle\Model\Model;
+use Nelmio\ApiDocBundle\Model\ModelRegistry;
+use Nelmio\ApiDocBundle\ModelDescriber\ObjectModelDescriber;
+use OpenApi\Annotations as OA;
+use Symfony\Component\HttpFoundation\File\File;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\PropertyInfo\Extractor\ReflectionExtractor;
+use Symfony\Component\PropertyInfo\PropertyInfoExtractor;
+use Symfony\Component\PropertyInfo\PropertyListExtractorInterface;
+use Symfony\Component\TypeInfo\Type;
 
 final class ApiDocumentationTest extends FunctionalTestCase
 {
@@ -40,5 +50,38 @@ final class ApiDocumentationTest extends FunctionalTestCase
         $parameters = $documentation['paths']['/api/articles/search']['get']['parameters'];
         self::assertSame(['title', 'page'], array_column($parameters, 'name'));
         self::assertSame(['query', 'query'], array_column($parameters, 'in'));
+    }
+
+    public function testNelmioCanDescribeMediaWithoutSerializationGroups(): void
+    {
+        $listExtractor = new class () implements PropertyListExtractorInterface {
+            public function getProperties(string $class, array $context = []): ?array
+            {
+                return match ($class) {
+                    Media::class => ['file'],
+                    File::class => ['extension'],
+                    default => [],
+                };
+            }
+        };
+        $propertyInfo = new PropertyInfoExtractor(
+            [$listExtractor],
+            [new ReflectionExtractor()]
+        );
+        $describer = new ObjectModelDescriber(
+            $propertyInfo,
+            $this->container->get('nelmio_api_doc.object_model.property_describer'),
+            ['json']
+        );
+        $api = new OA\OpenApi([]);
+        $registry = new ModelRegistry([$describer], $api);
+
+        $ref = $registry->register(new Model(Type::object(Media::class)));
+        $registry->registerSchemas();
+
+        self::assertSame('#/components/schemas/Media', $ref);
+        $documentation = json_decode(json_encode($api, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);
+        self::assertArrayHasKey('Media', $documentation['components']['schemas']);
+        self::assertArrayNotHasKey('file', $documentation['components']['schemas']['Media']['properties'] ?? []);
     }
 }

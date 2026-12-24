@@ -5,6 +5,7 @@ namespace EasyApiBundle\Entity\MediaUploader;
 use Doctrine\ORM\Mapping as ORM;
 use EasyApiBundle\Entity\AbstractBaseUniqueEntity;
 use EasyApiBundle\Services\MediaUploader\FileManager;
+use Nelmio\ApiDocBundle\Attribute\Ignore;
 use Ramsey\Uuid\UuidInterface;
 use Symfony\Component\HttpFoundation\File\File;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -125,6 +126,7 @@ abstract class AbstractMedia extends AbstractBaseUniqueEntity
         $this->originalFilename = $originalFilename;
     }
 
+    #[Ignore]
     public function getFile(): ?File
     {
         return $this->file;
