@@ -1,6 +1,6 @@
 services:
   app:
-    container_name: easy-api-core-app
+    container_name: easy-api-bundle-app
     build: .
     volumes:
       - .:/app
