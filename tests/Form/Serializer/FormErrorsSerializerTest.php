@@ -11,6 +11,7 @@ use Symfony\Component\Form\Extension\Validator\ValidatorExtension;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\Forms;
+use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Component\Validator\ConstraintViolation;
 use Symfony\Component\Validator\Validation;
@@ -91,5 +92,67 @@ class FormErrorsSerializerTest extends TestCase
             ['username.invalid : Database unavailable'],
             $this->serializer->serializeFormErrors($form)
         );
+    }
+
+    /**
+     * @dataProvider invalidValueProvider
+     */
+    public function testRootConstraintViolationHandlesInvalidValues(mixed $invalidValue, string $expected): void
+    {
+        $violation = new ConstraintViolation('Invalid value', 'Invalid value', [], null, '', $invalidValue);
+        $form = $this->formFactory->createNamed('user', FormType::class);
+        $form->addError(new FormError('Invalid value', null, [], null, $violation));
+
+        self::assertSame([$expected], $this->serializer->serializeFormErrors($form));
+    }
+
+    public static function invalidValueProvider(): array
+    {
+        return [
+            [['field' => 'value'], 'Invalid value : field'],
+            [null, 'Invalid value'],
+        ];
+    }
+
+    public function testChildConstraintMessageIsPreserved(): void
+    {
+        $form = $this->formFactory->createNamedBuilder('user', FormType::class)
+            ->add('email', TextType::class)
+            ->getForm();
+        $violation = new ConstraintViolation(
+            'user.email.malformed',
+            'user.email.malformed',
+            [],
+            null,
+            'email',
+            null,
+            null,
+            null,
+            new Assert\Email()
+        );
+        $form->get('email')->addError(new FormError('user.email.malformed', null, [], null, $violation));
+
+        self::assertSame(['email' => 'user.email.malformed'], $this->serializer->serializeFormErrors($form));
+    }
+
+    public function testGenericChildConstraintUsesInvalidMessage(): void
+    {
+        $form = $this->formFactory->createNamedBuilder('user', FormType::class)
+            ->add('email', TextType::class)
+            ->getForm();
+        $violation = new ConstraintViolation(
+            'Invalid',
+            'Invalid',
+            [],
+            null,
+            'email',
+            null,
+            null,
+            null,
+            new Assert\Length(['max' => 5])
+        );
+        $form->get('email')->addError(new FormError('Invalid', null, [], null, $violation));
+
+        self::assertSame(['email' => 'user.email.invalid'], $this->serializer->serializeFormErrors($form));
     }
 }

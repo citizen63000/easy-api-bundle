@@ -4,20 +4,24 @@ declare(strict_types=1);
 
 namespace EasyApiBundle\Tests\Services\MediaUploader;
 
+use EasyApiBundle\Exception\ApiProblemException;
 use EasyApiBundle\Services\MediaUploader\FileManager;
 use EasyApiBundle\Tests\Fixtures\Media\TestMedia;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Vich\UploaderBundle\Storage\StorageInterface;
 
 class FileManagerTest extends TestCase
 {
-    private ?string $temporaryFile = null;
+    private array $temporaryFiles = [];
 
     protected function tearDown(): void
     {
-        if (null !== $this->temporaryFile && file_exists($this->temporaryFile)) {
-            unlink($this->temporaryFile);
+        foreach ($this->temporaryFiles as $temporaryFile) {
+            if (file_exists($temporaryFile)) {
+                unlink($temporaryFile);
+            }
         }
 
         parent::tearDown();
@@ -80,12 +84,52 @@ class FileManagerTest extends TestCase
         self::assertSame($content, $streamedContent);
     }
 
+    public function testCreateFromWebUrlCreatesUploadedMedia(): void
+    {
+        $path = $this->createTemporaryFile('hello');
+        $urlPath = $path.'.txt';
+        rename($path, $urlPath);
+        $this->temporaryFiles[] = $urlPath;
+        $fileManager = new FileManager($this->createMock(StorageInterface::class));
+
+        $media = $fileManager->createFromWebUrl(TestMedia::class, 'file://'.$urlPath);
+        $this->temporaryFiles[] = $media->getFile()->getPathname();
+
+        self::assertInstanceOf(TestMedia::class, $media);
+        self::assertInstanceOf(UploadedFile::class, $media->getFile());
+        self::assertSame(basename($urlPath), $media->getFile()->getClientOriginalName());
+        self::assertSame('hello', file_get_contents($media->getFile()->getPathname()));
+    }
+
+    public function testCreateFromWebUrlRejectsInvalidMediaClass(): void
+    {
+        $fileManager = new FileManager($this->createMock(StorageInterface::class));
+
+        $this->expectException(\PHPUnit\Util\Exception::class);
+        $fileManager->createFromWebUrl(\stdClass::class, 'unused');
+    }
+
+    public function testGetFileStreamedResponseConvertsReadFailureToApiProblem(): void
+    {
+        $fileManager = new FileManager($this->createMock(StorageInterface::class));
+        set_error_handler(static function (int $severity, string $message): bool {
+            throw new \ErrorException($message);
+        });
+
+        try {
+            $this->expectException(ApiProblemException::class);
+            $fileManager->getFileStreamedResponse('/path/that/does/not/exist', 'missing.txt');
+        } finally {
+            restore_error_handler();
+        }
+    }
+
     private function createTemporaryFile(string $content): string
     {
         $path = tempnam(sys_get_temp_dir(), 'easy_api_file_manager_');
         self::assertIsString($path);
         self::assertSame(strlen($content), file_put_contents($path, $content));
-        $this->temporaryFile = $path;
+        $this->temporaryFiles[] = $path;
 
         return $path;
     }

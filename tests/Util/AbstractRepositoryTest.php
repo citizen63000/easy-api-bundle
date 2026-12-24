@@ -2,7 +2,12 @@
 
 namespace EasyApiBundle\Tests\Util;
 
+use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Query;
+use Doctrine\ORM\QueryBuilder;
+use Doctrine\Persistence\ObjectRepository;
 use EasyApiBundle\Exception\ApiProblemException;
+use EasyApiBundle\Form\Model\FilterModel;
 use EasyApiBundle\Util\AbstractRepository;
 use EasyApiBundle\Util\ApiProblem;
 use PHPUnit\Framework\TestCase;
@@ -84,12 +89,86 @@ class AbstractRepositoryTest extends TestCase
             );
         }
     }
+    public function testFilterUsesProvidedQueryBuilder(): void
+    {
+        $model = new FilterModel();
+        $model->setPage(2);
+        $model->setLimit(5);
+        $query = $this->createMock(Query::class);
+        $query->method('getResult')->willReturn(['result']);
+        $qb = $this->createMock(QueryBuilder::class);
+        $qb->expects(self::once())->method('setMaxResults')->with(5);
+        $qb->expects(self::once())->method('setFirstResult')->with(5);
+        $qb->method('getQuery')->willReturn($query);
+        $repository = new TestableRepository();
+
+        self::assertSame(['result'], $repository->filter($model, false, $qb));
+    }
+
+    public function testFilterCreatesQueryBuilderWhenMissing(): void
+    {
+        $query = $this->createMock(Query::class);
+        $query->method('getResult')->willReturn(['result']);
+        $qb = $this->createMock(QueryBuilder::class);
+        $qb->expects(self::once())->method('setMaxResults')->with(10);
+        $qb->expects(self::once())->method('setFirstResult')->with(0);
+        $qb->method('getQuery')->willReturn($query);
+        $repository = $this->getMockBuilder(TestableRepository::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['createQueryBuilder'])
+            ->getMock();
+        $repository->expects(self::once())->method('createQueryBuilder')->with('q')->willReturn($qb);
+
+        self::assertSame(['result'], $repository->filter(new FilterModel()));
+    }
+
+    public function testPersistAndFlushDelegatesToEntityManager(): void
+    {
+        $entity = new \stdClass();
+        $entityManager = $this->createMock(EntityManagerInterface::class);
+        $entityManager->expects(self::once())->method('persist')->with($entity);
+        $entityManager->expects(self::once())->method('flush');
+        $repository = new TestableRepository();
+        $repository->setEntityManager($entityManager);
+
+        self::assertSame($entity, $repository->persistEntity($entity));
+    }
+
+    public function testGetRepositoryDelegatesToEntityManager(): void
+    {
+        $doctrineRepository = $this->createMock(ObjectRepository::class);
+        $entityManager = $this->createMock(EntityManagerInterface::class);
+        $entityManager->expects(self::once())->method('getRepository')->with('App\Entity\TestEntity')->willReturn($doctrineRepository);
+        $repository = new TestableRepository();
+        $repository->setEntityManager($entityManager);
+
+        self::assertSame($doctrineRepository, $repository->repository('App\Entity\TestEntity'));
+    }
 }
 
 class TestableRepository extends AbstractRepository
 {
+    public function __construct()
+    {
+    }
+
     public static function pagination(?int $page, ?int $limit): array
     {
         return parent::validatePagination($page, $limit);
+    }
+
+    public function persistEntity(object $entity): object
+    {
+        return $this->persistAndFlush($entity);
+    }
+
+    public function setEntityManager(EntityManagerInterface $entityManager): void
+    {
+        $this->_em = $entityManager;
+    }
+
+    public function repository(string $class): ObjectRepository
+    {
+        return $this->getRepository($class);
     }
 }

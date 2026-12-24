@@ -35,12 +35,12 @@ Le répertoire du projet est monté dans `/app` et le `working_dir` du service `
 
 ### État mesuré
 
-- **39 fichiers de test**, **155 tests**, **595 assertions**, aucun test skippé.
-- **48 fichiers PHP** dans `tests/` (tests et fixtures) passent `php -l`.
+- **48 fichiers de test**, **217 tests**, **825 assertions**, aucun test skippé.
+- **57 fichiers PHP** dans `tests/` (tests et fixtures) passent `php -l`.
 - Dernier rapport `--coverage-text` avec la configuration actuelle :
-  - classes : **60,71 %** (34/56) ;
-  - méthodes : **70,06 %** (227/324) ;
-  - lignes : **55,94 %** (636/1137).
+  - classes : **80,00 %** (44/55) ;
+  - méthodes : **92,77 %** (295/318) ;
+  - lignes : **91,65 %** (1032/1126).
 
 Mettre à jour ces chiffres lorsque la suite ou le périmètre de couverture change.
 
@@ -78,7 +78,7 @@ docker compose exec -T -e XDEBUG_MODE=coverage app \
 
 Le rapport HTML est écrit dans `coverage/index.html`, répertoire ignoré par Git.
 
-La configuration utilise `processUncoveredFiles=false` : les anciens wrappers non testés ne sont pas chargés uniquement pour la couverture. Ces métriques ne représentent donc pas une couverture exhaustive de tous les fichiers source.
+La configuration utilise `processUncoveredFiles=true`. Les wrappers dépréciés sans comportement propre et ceux dont les namespaces sont défectueux sont exclus explicitement dans `phpunit.xml.dist` ; les autres fichiers source sont inclus dans les métriques.
 
 ### Dépréciations
 
@@ -137,6 +137,9 @@ Ces points sont documentés pour éviter de les confondre avec des comportements
 - La valeur par défaut `traits.crud_list` référence `CrudListControllerTrait`, absent du projet ; le trait présent est `CrudFilteredListControllerTrait`.
 - Certains wrappers dépréciés vers `easy-api-core` ont des références de namespaces à vérifier avant de les charger.
 - Des défauts métier existants n'ont pas été corrigés lors de la mise en place des tests, notamment les critères de `UserProvider::findUser()`, le paramètre de répertoire ignoré dans `MediaUploaderDirectoryNamer`, l'absence de contrôle de rôle dans `CrudUpdateControllerTrait` et l'appel à `ListFilter::countResults()` avec un argument supplémentaire.
+- `Form/Type/User/UserType.php` référence les classes absentes `Entity/User/User` et `Entity/User/Mail`, ainsi que les constantes de validation `ANONYMOUS_PREFIX` et `MAIL_REGEX` non définies dans le projet. Ses règles métier doivent être clarifiées avant d'écrire ses tests.
+- `Services/User/Tracking::getTokenIdentifier()` dépend de `Namshi\JOSE\JWS`, absent des dépendances installées.
+- `UserManagementController::getMe()` imbrique le contexte `attributes` dans la sérialisation ; ce défaut doit être corrigé séparément avec un test de régression.
 - Le `Makefile` contient encore des cibles legacy (`connect`, `clean-code`). Préférer les commandes `docker compose exec -T app ...` documentées ici.
 
 Toute correction de ces défauts doit faire l'objet d'un changement distinct avec ses tests de régression.
