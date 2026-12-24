@@ -3,7 +3,7 @@
 namespace EasyApiBundle\Services\ApiDoc;
 
 use EasyApiBundle\Annotation\GetFormParameter;
-use EasyApiBundle\Util\Entity\EntityConfigLoader;
+use EasyApiCore\Util\Entity\EntityConfigLoader;
 use Nelmio\ApiDocBundle\RouteDescriber\RouteDescriberTrait;
 use OpenApi\Annotations\OpenApi;
 use OpenApi\Annotations\Operation;

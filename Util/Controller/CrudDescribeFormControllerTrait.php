@@ -2,7 +2,7 @@
 
 namespace EasyApiBundle\Util\Controller;
 
-use EasyApiBundle\Util\Forms\SerializedForm;
+use EasyApiCore\Util\Forms\SerializedForm;
 use Nelmio\ApiDocBundle\Attribute\Model;
 use OpenApi\Attributes as OA;
 use Symfony\Component\HttpFoundation\Request;

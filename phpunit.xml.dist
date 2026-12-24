@@ -18,15 +18,9 @@
         <exclude>
             <directory>tests</directory>
             <directory>vendor</directory>
-            <directory>Util/Entity</directory>
-            <directory>Util/FileUtils</directory>
-            <directory>Util/Forms</directory>
-            <directory>Util/StringUtils</directory>
             <file>Model/EntityConfiguration.php</file>
             <file>Model/EntityField.php</file>
-            <file>Util/AbstractCommand.php</file>
             <file>Util/ApiProblem.php</file>
-            <file>Util/CoreUtilsTrait.php</file>
         </exclude>
     </coverage>
 

@@ -35,8 +35,8 @@ Le répertoire du projet est monté dans `/app` et le `working_dir` du service `
 
 ### État mesuré
 
-- **48 fichiers de test**, **217 tests**, **825 assertions**, aucun test skippé.
-- **57 fichiers PHP** dans `tests/` (tests et fixtures) passent `php -l`.
+- **47 fichiers de test**, **214 tests**, **817 assertions**, aucun test skippé.
+- **56 fichiers PHP** dans `tests/` (tests et fixtures) passent `php -l`.
 - Dernier rapport `--coverage-text` avec la configuration actuelle :
   - classes : **80,00 %** (44/55) ;
   - méthodes : **92,77 %** (295/318) ;
@@ -78,7 +78,7 @@ docker compose exec -T -e XDEBUG_MODE=coverage app \
 
 Le rapport HTML est écrit dans `coverage/index.html`, répertoire ignoré par Git.
 
-La configuration utilise `processUncoveredFiles=true`. Les wrappers dépréciés sans comportement propre et ceux dont les namespaces sont défectueux sont exclus explicitement dans `phpunit.xml.dist` ; les autres fichiers source sont inclus dans les métriques.
+La configuration utilise `processUncoveredFiles=true`. Les trois wrappers sans comportement propre encore présents (`Model/EntityConfiguration.php`, `Model/EntityField.php` et `Util/ApiProblem.php`) sont exclus explicitement dans `phpunit.xml.dist` ; les autres fichiers source sont inclus dans les métriques.
 
 ### Dépréciations
 
@@ -135,7 +135,6 @@ Pour la configuration `easy_api`, les traits CRUD et les paramètres `easy_api.*
 Ces points sont documentés pour éviter de les confondre avec des comportements validés :
 
 - La valeur par défaut `traits.crud_list` référence `CrudListControllerTrait`, absent du projet ; le trait présent est `CrudFilteredListControllerTrait`.
-- Certains wrappers dépréciés vers `easy-api-core` ont des références de namespaces à vérifier avant de les charger.
 - Des défauts métier existants n'ont pas été corrigés lors de la mise en place des tests, notamment les critères de `UserProvider::findUser()`, le paramètre de répertoire ignoré dans `MediaUploaderDirectoryNamer`, l'absence de contrôle de rôle dans `CrudUpdateControllerTrait` et l'appel à `ListFilter::countResults()` avec un argument supplémentaire.
 - `Form/Type/User/UserType.php` référence les classes absentes `Entity/User/User` et `Entity/User/Mail`, ainsi que les constantes de validation `ANONYMOUS_PREFIX` et `MAIL_REGEX` non définies dans le projet. Ses règles métier doivent être clarifiées avant d'écrire ses tests.
 - `Services/User/Tracking::getTokenIdentifier()` dépend de `Namshi\JOSE\JWS`, absent des dépendances installées.

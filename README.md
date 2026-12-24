@@ -178,7 +178,7 @@ public function listAction(Request $request) { ... }
 - **Services**: `EntitySerializer` (serialization with optional cache, `useSerializerCache`), `ListFilter`, `MediaUploader\FileManager`, `User\Tracking`, `User\UserProvider` / `UsernameEmailProvider`, `ApiDoc\*RouteDescriber` for the form attributes.
 - **Serializer**: `AbstractObjectSerializer`, `PublicMediaSerializer`, `PrivateMediaSerializer`.
 - **Exception**: `Exception\ApiProblemException` with `Util\ApiProblem` (RFC 7807 style error responses).
-- **Util**: `AbstractCommand`, `AbstractRepository`, `CoreUtilsTrait`, plus re-exposed core utilities (`Forms\FormSerializer`, `Entity\EntityConfigLoader`, `StringUtils\*`, `FileUtils\*`).
+- **Util**: `AbstractRepository`. Deprecated wrappers have been removed; use the corresponding `easy-api-core` utilities directly.
 
 ## Testing
 
