@@ -8,7 +8,7 @@ use EasyApiBundle\Controller\AbstractApiController;
 use EasyApiBundle\Services\EntitySerializer;
 use EasyApiBundle\Tests\Fixtures\Entity\TestEntity;
 use PHPUnit\Framework\TestCase;
-use Psr\Container\ContainerInterface;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -18,6 +18,17 @@ use Symfony\Component\Serializer\SerializerInterface;
 
 class AbstractApiControllerTest extends TestCase
 {
+    public function testGetContainerUsesSymfonyDependencyInjectionContract(): void
+    {
+        $container = $this->createMock(ContainerInterface::class);
+        $controller = new TestableApiController();
+        $controller->setContainer($container);
+        $returnType = (new \ReflectionMethod(AbstractApiController::class, 'getContainer'))->getReturnType();
+
+        self::assertSame(ContainerInterface::class, (string) $returnType);
+        self::assertSame($container, $controller->container());
+    }
+
     public function testCreatePaginateResponseAddsPaginationAndExposedHeaders(): void
     {
         $results = [['id' => 1]];
@@ -169,5 +180,10 @@ class TestableApiController extends AbstractApiController
     public function entityOfRequest(Request $request): ?object
     {
         return $this->getEntityOfRequest($request);
+    }
+
+    public function container(): ContainerInterface
+    {
+        return $this->getContainer();
     }
 }
