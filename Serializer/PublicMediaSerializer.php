@@ -38,4 +38,9 @@ class PublicMediaSerializer extends AbstractObjectSerializer
     {
         return $data instanceof AbstractPublicMedia;
     }
+
+    public function getSupportedTypes(?string $format): array
+    {
+        return [AbstractPublicMedia::class => true];
+    }
 }

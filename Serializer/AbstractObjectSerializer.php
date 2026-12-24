@@ -19,7 +19,7 @@ abstract class AbstractObjectSerializer implements NormalizerInterface, ServiceS
 
     public function getObjectNormalizer(): NormalizerInterface
     {
-        return $this->container->get(ObjectNormalizer::class);
+        return $this->container->get('serializer.normalizer.object');
     }
 
     /**
@@ -37,6 +37,6 @@ abstract class AbstractObjectSerializer implements NormalizerInterface, ServiceS
      */
     public static function getSubscribedServices(): array
     {
-        return [ObjectNormalizer::class];
+        return ['serializer.normalizer.object' => ObjectNormalizer::class];
     }
 }

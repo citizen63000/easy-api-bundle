@@ -8,6 +8,8 @@ services:
 
   EasyApiBundle\Serializer\:
     resource: '../../Serializer'
+    tags:
+      - { name: container.service_subscriber, key: serializer.normalizer.object, id: serializer.normalizer.object }
 
   EasyApiBundle\Services\MediaUploader\:
     public: true

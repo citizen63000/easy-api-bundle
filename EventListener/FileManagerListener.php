@@ -13,7 +13,8 @@ class FileManagerListener
      * FileManagerListener constructor.
      * @param FileManager $fileManager
      */
-    public function __construct(FileManager $fileManager) {
+    public function __construct(FileManager $fileManager)
+    {
         $this->fileManager = $fileManager;
     }
 
@@ -22,7 +23,7 @@ class FileManagerListener
      */
     public function postLoad(LifecycleEventArgs $args)
     {
-        $entity = $args->getEntity();
+        $entity = $args->getObject();
         // @todo compare instance instead of method exists
         if (method_exists($entity, 'setFileManager')) {
             $entity->setFileManager($this->fileManager);
