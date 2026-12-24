@@ -9,7 +9,7 @@ This bundle is part of the `easy-api` family:
 | Bundle | Purpose | Doc |
 |--------|---------|-----|
 | `citizen63000/easy-api-core` | Core utilities (form serialization, entity config introspection, string/file helpers, `ApiProblem`, abstract command) | [github.com/citizen63000/easy-api-core](https://github.com/citizen63000/easy-api-core) |
-| `citizen63000/easy-api-bundle` (this one) | CRUD controllers, base entities, filters, JWT listeners, media upload, API doc annotations | this README |
+| `citizen63000/easy-api-bundle` (this one) | CRUD controllers, base entities, filters, JWT listeners, media upload, API doc attributes | this README |
 | `citizen63000/easy-api-maker` | Code generator (`api:make:entity`, `api:make:crud`, `api:make:form`, `api:make:repository`, `api:make:ti`) | [github.com/citizen63000/easy-api-maker](https://github.com/citizen63000/easy-api-maker) |
 | `citizen63000/easy-api-tests` | Ready-to-use functional test framework for the CRUD controllers (traits `CreateTestTrait`, `GetTestTrait`, ... extending `EasyApiTests\Core\AbstractApiTestCase`) | [github.com/citizen63000/easy-api-tests](https://github.com/citizen63000/easy-api-tests) |
 
@@ -134,38 +134,40 @@ You can specify some options in the `attr` field of form fields:
 
 The form structure is exposed to the frontend through the `describe_form` endpoint, serialized by `EasyApiCore\Util\Forms\FormSerializer` (see easy-api-core).
 
-## API-DOC annotations
+## API-DOC attributes
 
-You can use all annotations of the Nelmio ApiDocBundle. The Doctrine AnnotationReader cannot read `self`/`static` constants, but with this bundle you can use them as strings in two cases:
+You can use all attributes of the Nelmio ApiDocBundle. Class constants can be used directly.
 
-In the Nelmio model annotation:
+In the Nelmio model attribute:
 
 ```php
-/**
- * @OA\Response(
- *     response=200,
- *     description="Successful operation",
- *     @OA\Schema(
- *          ref=@Nelmio\ApiDocBundle\Annotation\Model(
- *              type="static::entityClass",
- *              groups={"static::serializationGroups"}
- *          )
- *      )
- * )
- */
+use Nelmio\ApiDocBundle\Attribute\Model;
+use OpenApi\Attributes as OA;
+
+#[OA\Response(
+    response: 200,
+    description: 'Successful operation',
+    content: new Model(
+        type: self::entityClass,
+        groups: self::serializationGroups
+    )
+)]
 public function getAction(Request $request) { ... }
 ```
 
-And in the bundle's own annotations, which generate the api-doc of form fields as GET parameters:
+And in the bundle's own attributes, which generate the api-doc of form fields as GET parameters:
 
 ```php
 use EasyApiBundle\Annotation\GetFormParameter;
 use EasyApiBundle\Annotation\GetFormFilterParameter;
 
-/**
- * @GetFormParameter(type="static::entityCreateTypeClass")        // describe a form (POST/PUT)
- * @GetFormFilterParameter(type="static::entityFilterTypeClass")  // describe the list filters
- */
+#[GetFormParameter(type: self::entityCreateTypeClass)]
+#[GetFormFilterParameter(
+    type: self::entityFilterTypeClass,
+    entityClass: self::entityClass,
+    fields: self::filterFields,
+    sortFields: self::filterSortFields
+)]
 public function listAction(Request $request) { ... }
 ```
 
@@ -173,7 +175,7 @@ public function listAction(Request $request) { ... }
 
 - **Controllers**: `AbstractApiController` (constants `entityClass`, `entityCreateTypeClass`, `entityUpdateTypeClass`, `serializationGroups`, `listSerializationGroups`, `filterFields`, `filterSortFields`, `entityFilterModelClass`, `entityFilterTypeClass`, `filterService`, `defaultFilterSort`, `useSerializerCache`; helpers `getEntityOfRequest()`, `serializeForm()`, `serializeEntity()`...), `User\UserManagementController`.
 - **Event listeners**: `ApiExceptionSubscriber`, `JWTAuthenticatedListener`, `JWTFailureListener` (JWT via lexik/jwt-authentication-bundle), `FileManagerListener`.
-- **Services**: `EntitySerializer` (serialization with optional cache, `useSerializerCache`), `ListFilter`, `MediaUploader\FileManager`, `User\Tracking`, `User\UserProvider` / `UsernameEmailProvider`, `ApiDoc\*RouteDescriber` for the form annotations.
+- **Services**: `EntitySerializer` (serialization with optional cache, `useSerializerCache`), `ListFilter`, `MediaUploader\FileManager`, `User\Tracking`, `User\UserProvider` / `UsernameEmailProvider`, `ApiDoc\*RouteDescriber` for the form attributes.
 - **Serializer**: `AbstractObjectSerializer`, `PublicMediaSerializer`, `PrivateMediaSerializer`.
 - **Exception**: `Exception\ApiProblemException` with `Util\ApiProblem` (RFC 7807 style error responses).
 - **Util**: `AbstractCommand`, `AbstractRepository`, `CoreUtilsTrait`, plus re-exposed core utilities (`Forms\FormSerializer`, `Entity\EntityConfigLoader`, `StringUtils\*`, `FileUtils\*`).

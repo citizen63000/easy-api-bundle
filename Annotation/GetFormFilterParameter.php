@@ -2,29 +2,15 @@
 
 namespace EasyApiBundle\Annotation;
 
-use Doctrine\Common\Annotations\Annotation;
-
-/**
- * @Annotation
- * @Annotation\Target("METHOD")
- */
+#[\Attribute(\Attribute::TARGET_METHOD)]
 class GetFormFilterParameter extends GetFormParameter
 {
-    /**
-     *  @var string
-     * @Annotation\Required()
-     */
-    public $entityClass;
-
-    /**
-     *  @var array
-     * @Annotation\Required()
-     */
-    public $fields;
-
-    /**
-     *  @var array
-     * @Annotation\Required()
-     */
-    public $sortFields;
+    public function __construct(
+        string $type,
+        public string $entityClass,
+        public array $fields,
+        public array $sortFields,
+    ) {
+        parent::__construct($type);
+    }
 }

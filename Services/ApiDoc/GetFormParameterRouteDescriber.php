@@ -2,7 +2,6 @@
 
 namespace EasyApiBundle\Services\ApiDoc;
 
-use Doctrine\Common\Annotations\Reader;
 use EasyApiBundle\Annotation\GetFormParameter;
 use EasyApiBundle\Util\Entity\EntityConfigLoader;
 use Nelmio\ApiDocBundle\RouteDescriber\RouteDescriberTrait;
@@ -28,33 +27,26 @@ class GetFormParameterRouteDescriber
 {
     use RouteDescriberTrait;
 
-    private Reader $annotationReader;
-
     protected FormFactoryInterface $formFactory;
 
-    protected const annotationClass = GetFormParameter::class;
+    protected const attributeClass = GetFormParameter::class;
 
-    public function __construct(Reader $annotationReader, FormFactoryInterface $formFactory)
+    public function __construct(FormFactoryInterface $formFactory)
     {
-        $this->annotationReader = $annotationReader;
         $this->formFactory = $formFactory;
     }
 
     public function describe(OpenApi $api, Route $route, ReflectionMethod $reflectionMethod): void
     {
-        $annotations = $this->annotationReader->getMethodAnnotations($reflectionMethod);
-
-        foreach ($annotations as $annotation) {
-            if (static::annotationClass === get_class($annotation)) {
-                $this->addParameters($api, $route, $annotation);
-            }
+        foreach ($reflectionMethod->getAttributes(static::attributeClass) as $attribute) {
+            $this->addParameters($api, $route, $attribute->newInstance());
         }
     }
 
-    private function addParameters(OpenApi $api, Route $route, GetFormParameter $annotation): void
+    private function addParameters(OpenApi $api, Route $route, GetFormParameter $attribute): void
     {
         $controllerName = $route->getDefault('_controller');
-        $filterForm = $this->formFactory->create($annotation->type, null, static::getFormOptions($controllerName, $annotation));
+        $filterForm = $this->formFactory->create($attribute->type, null, static::getFormOptions($controllerName, $attribute));
 
         foreach ($this->getOperations($api, $route) as $operation) {
             $operation->parameters = (Generator::UNDEFINED == $operation->parameters) ? [] : $operation->parameters;
@@ -76,7 +68,7 @@ class GetFormParameterRouteDescriber
         ]);
     }
 
-    protected static function getFormOptions(string $controllerName, GetFormParameter $annotation): array
+    protected static function getFormOptions(string $controllerName, GetFormParameter $attribute): array
     {
         return [];
     }

@@ -74,6 +74,19 @@ class CrudControllerTraitTest extends TestCase
         self::assertSame($this->response, $this->controller->describeForm($this->request));
         self::assertSame(['doGetDescribeForm'], $this->controller->calls);
     }
+
+    public function testCrudAttributesCanBeInstantiated(): void
+    {
+        foreach (['create', 'read', 'update', 'delete', 'clone', 'download', 'list', 'describeForm'] as $methodName) {
+            $method = new \ReflectionMethod($this->controller, $methodName);
+            $instances = array_map(
+                static fn (\ReflectionAttribute $attribute): object => $attribute->newInstance(),
+                $method->getAttributes()
+            );
+
+            self::assertNotEmpty($instances, $methodName);
+        }
+    }
 }
 
 class CrudControllerHost
@@ -81,6 +94,15 @@ class CrudControllerHost
     use CrudControllerTrait;
     use CrudCloneControllerTrait;
     use CrudDownloadControllerTrait;
+
+    public const ?string entityClass = \stdClass::class;
+    public const ?string entityCreateTypeClass = \stdClass::class;
+    public const ?string entityUpdateTypeClass = \stdClass::class;
+    public const ?array serializationGroups = ['public'];
+    public const ?array listSerializationGroups = ['public'];
+    public const string entityFilterTypeClass = \stdClass::class;
+    public const array filterFields = [];
+    public const array filterSortFields = [];
 
     public array $calls = [];
     public object $entity;

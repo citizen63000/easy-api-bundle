@@ -10,11 +10,11 @@ use Symfony\Component\Form\FormInterface;
 
 class GetFormFilterParameterRouteDescriber extends GetFormParameterRouteDescriber
 {
-    protected const annotationClass = GetFormFilterParameter::class;
+    protected const attributeClass = GetFormFilterParameter::class;
 
-    protected static function getFormOptions(string $controllerName, GetFormParameter $annotation): array
+    protected static function getFormOptions(string $controllerName, GetFormParameter $attribute): array
     {
-        return ['entityClass' => $annotation->entityClass, 'fields' => $annotation->fields, 'sortFields' => $annotation->sortFields];
+        return ['entityClass' => $attribute->entityClass, 'fields' => $attribute->fields, 'sortFields' => $attribute->sortFields];
     }
 
     protected function createParameter(FormInterface $field, Operation $operation, string $description = ''): Parameter

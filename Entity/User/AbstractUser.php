@@ -7,7 +7,7 @@ use Doctrine\ORM\Mapping as ORM;
 use EasyApiCore\Util\ApiProblem;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use \Symfony\Component\Security\Core\User\UserInterface;
-use OpenApi\Annotations as OA;
+use OpenApi\Attributes as OA;
 
 #[ORM\MappedSuperclass]
 #[UniqueEntity(fields: 'username', message: ApiProblem::USER_USERNAME_ALREADY_EXISTS)]
@@ -28,9 +28,7 @@ abstract class AbstractUser extends AbstractBaseUniqueEntity implements UserInte
     #[ORM\Column(type: 'boolean')]
     protected bool $enabled = false;
 
-    /**
-     * @OA\Property(type="array", @OA\Items(type="string"))
-     */
+    #[OA\Property(type: 'array', items: new OA\Items(type: 'string'))]
     #[ORM\Column(type: 'array')]
     protected array $roles = [];
 

@@ -92,4 +92,15 @@ final class AbstractUserTest extends TestCase
         $user->setEnabled(false);
         self::assertFalse($user->isEnabled());
     }
+
+    public function testRolesOpenApiAttributeCanBeInstantiated(): void
+    {
+        $property = new \ReflectionProperty(TestUser::class, 'roles');
+        $attributes = $property->getAttributes(\OpenApi\Attributes\Property::class);
+
+        self::assertCount(1, $attributes);
+        $attribute = $attributes[0]->newInstance();
+        self::assertSame('array', $attribute->type);
+        self::assertSame('string', $attribute->items->type);
+    }
 }

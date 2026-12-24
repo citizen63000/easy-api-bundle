@@ -2,17 +2,10 @@
 
 namespace EasyApiBundle\Annotation;
 
-use Doctrine\Common\Annotations\Annotation;
-
-/**
- * @Annotation
- * @Annotation\Target("METHOD")
- */
+#[\Attribute(\Attribute::TARGET_METHOD)]
 class GetFormParameter
 {
-    /**
-     *  @var string
-     * @Annotation\Required()
-     */
-    public $type;
+    public function __construct(public string $type)
+    {
+    }
 }

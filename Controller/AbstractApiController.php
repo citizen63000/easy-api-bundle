@@ -90,7 +90,7 @@ abstract class AbstractApiController extends AbstractFOSRestController
 
     protected function getEntityOfRequest(Request $request): ?object
     {
-        $entity = $this->getRepository(static::entityClass)->find($request->get('id'));
+        $entity = $this->getRepository(static::entityClass)->find($request->attributes->get('id'));
 
         if (null === $entity) {
             throw new NotFoundHttpException(sprintf(ApiProblem::ENTITY_NOT_FOUND, 'entity'));

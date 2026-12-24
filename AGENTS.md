@@ -10,7 +10,7 @@ Ce fichier décrit uniquement `easy-api-bundle`. Les anciennes références à `
 
 ## Structure utile
 
-Pour le rôle et l'utilisation des composants, voir les sections [CRUD controllers](README.md#crud-controllers), [Base entities](README.md#base-entities), [Forms](README.md#forms), [API-DOC annotations](README.md#api-doc-annotations) et [Other components](README.md#other-components) du README.
+Pour le rôle et l'utilisation des composants, voir les sections [CRUD controllers](README.md#crud-controllers), [Base entities](README.md#base-entities), [Forms](README.md#forms), [API-DOC attributes](README.md#api-doc-attributes) et [Other components](README.md#other-components) du README.
 
 Les tests unitaires et leurs fixtures sont dans `tests/`. Les fichiers de développement (`.gitattributes`, `composer.json`, `phpunit.xml.dist`, `docker-compose.yml`, `Dockerfile` et `Makefile`) sont à la racine du dépôt.
 
@@ -35,12 +35,12 @@ Le répertoire du projet est monté dans `/app` et le `working_dir` du service `
 
 ### État mesuré
 
-- **37 fichiers de test**, **149 tests**, **569 assertions**, aucun test skippé.
-- **46 fichiers PHP** dans `tests/` (tests et fixtures) passent `php -l`.
+- **39 fichiers de test**, **155 tests**, **595 assertions**, aucun test skippé.
+- **48 fichiers PHP** dans `tests/` (tests et fixtures) passent `php -l`.
 - Dernier rapport `--coverage-text` avec la configuration actuelle :
-  - classes : **59,26 %** (32/54) ;
-  - méthodes : **68,01 %** (219/322) ;
-  - lignes : **53,08 %** (604/1138).
+  - classes : **60,71 %** (34/56) ;
+  - méthodes : **70,06 %** (227/324) ;
+  - lignes : **55,94 %** (636/1137).
 
 Mettre à jour ces chiffres lorsque la suite ou le périmètre de couverture change.
 
