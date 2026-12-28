@@ -104,4 +104,13 @@ final class AbstractUserTest extends TestCase
         self::assertSame('array', $attribute->type);
         self::assertSame('string', $attribute->items->type);
     }
+
+    public function testRolesAreMappedAsJson(): void
+    {
+        $property = new \ReflectionProperty(TestUser::class, 'roles');
+        $attributes = $property->getAttributes(\Doctrine\ORM\Mapping\Column::class);
+
+        self::assertCount(1, $attributes);
+        self::assertSame('json', $attributes[0]->newInstance()->type);
+    }
 }
