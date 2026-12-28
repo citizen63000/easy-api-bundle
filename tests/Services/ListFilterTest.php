@@ -11,7 +11,7 @@ use EasyApiBundle\Form\Model\FilterModel;
 use EasyApiBundle\Services\ListFilter;
 use PHPUnit\Framework\TestCase;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
-use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormConfigBuilderInterface;
@@ -189,8 +189,9 @@ class ListFilterTest extends TestCase
         $repository->expects(self::once())->method('createQueryBuilder')->with('e')->willReturn($qb);
         $registry = $this->createMock(Registry::class);
         $registry->method('getRepository')->with('App\Entity\TestEntity')->willReturn($repository);
-        $container = $this->createMock(ContainerInterface::class);
-        $container->method('get')->with('doctrine')->willReturn($registry);
+        $container = new ServiceLocator([
+            'doctrine' => static fn (): mixed => $registry,
+        ]);
 
         return new $class($container);
     }

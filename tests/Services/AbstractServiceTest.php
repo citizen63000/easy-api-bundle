@@ -3,11 +3,18 @@
 namespace EasyApiBundle\Tests\Services;
 
 use Doctrine\Bundle\DoctrineBundle\Registry;
+use Doctrine\Persistence\ObjectManager;
+use Doctrine\Persistence\ObjectRepository;
 use EasyApiBundle\Entity\User\AbstractUser;
 use EasyApiBundle\Services\AbstractService;
 use EasyApiBundle\Tests\Fixtures\Entity\TestUser;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\DependencyInjection\ContainerInterface;
+use Psr\Cache\CacheItemPoolInterface;
+use Psr\Container\ContainerInterface;
+use Psr\Container\NotFoundExceptionInterface;
+use Symfony\Component\DependencyInjection\ContainerInterface as DiContainerInterface;
+use Symfony\Component\DependencyInjection\ParameterBag\ContainerBagInterface;
+use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Response;
@@ -24,7 +31,7 @@ class AbstractServiceTest extends TestCase
         $token->method('getUser')->willReturn($user);
         $tokenStorage = $this->createMock(TokenStorageInterface::class);
         $tokenStorage->method('getToken')->willReturn($token);
-        $container = $this->createMock(ContainerInterface::class);
+        $container = $this->createLocator([]);
 
         self::assertSame($user, (new TestableService($container, $tokenStorage))->user());
         self::assertNull((new TestableService($container))->user());
@@ -35,37 +42,62 @@ class AbstractServiceTest extends TestCase
         $tokenStorage = $this->createMock(TokenStorageInterface::class);
         $tokenStorage->expects(self::once())->method('getToken')->willReturn(null);
 
-        $service = new TestableService($this->createMock(ContainerInterface::class), $tokenStorage);
+        $service = new TestableService($this->createLocator([]), $tokenStorage);
 
         self::assertNull($service->user());
     }
 
-    public function testGetForwardsInvalidBehavior(): void
+    /**
+     * @dataProvider nullInvalidBehaviorProvider
+     */
+    public function testGetReturnsNullForMissingServiceWithNonThrowingInvalidBehavior(int $invalidBehavior): void
     {
-        $container = $this->createMock(ContainerInterface::class);
-        $container->expects(self::once())
-            ->method('get')
-            ->with('optional_service', ContainerInterface::NULL_ON_INVALID_REFERENCE)
-            ->willReturn(null);
-        $service = new TestableService($container);
+        $service = new TestableService($this->createLocator([]));
 
-        self::assertNull($service->getService('optional_service', ContainerInterface::NULL_ON_INVALID_REFERENCE));
+        self::assertNull($service->getService('optional_service', $invalidBehavior));
     }
 
-    public function testContainerAccessorsAndFormCreation(): void
+    public static function nullInvalidBehaviorProvider(): array
+    {
+        return [
+            'null on invalid reference' => [DiContainerInterface::NULL_ON_INVALID_REFERENCE],
+            'runtime exception on invalid reference' => [DiContainerInterface::RUNTIME_EXCEPTION_ON_INVALID_REFERENCE],
+            'ignore on invalid reference' => [DiContainerInterface::IGNORE_ON_INVALID_REFERENCE],
+        ];
+    }
+
+    public function testGetRejectsIgnoreOnUninitializedReference(): void
+    {
+        $service = new TestableService($this->createLocator([]));
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('IGNORE_ON_UNINITIALIZED_REFERENCE is not supported by service locators.');
+        $service->getService('optional_service', DiContainerInterface::IGNORE_ON_UNINITIALIZED_REFERENCE);
+    }
+
+    public function testGetThrowsForMissingServiceByDefault(): void
+    {
+        $service = new TestableService($this->createLocator([]));
+
+        $this->expectException(NotFoundExceptionInterface::class);
+        $service->getService('missing_service');
+    }
+
+    public function testLocatorAccessorsParameterBagAndFormCreation(): void
     {
         $serviceObject = new \stdClass();
         $registry = $this->createMock(Registry::class);
         $form = $this->createMock(FormInterface::class);
         $formFactory = $this->createMock(FormFactoryInterface::class);
         $formFactory->expects(self::once())->method('create')->with('App\Form\Type', null, ['option' => true])->willReturn($form);
-        $container = $this->createMock(ContainerInterface::class);
-        $container->method('get')->willReturnCallback(static fn (string $id): mixed => match ($id) {
+        $parameterBag = $this->createMock(ContainerBagInterface::class);
+        $parameterBag->expects(self::once())->method('get')->with('parameter')->willReturn('value');
+        $container = $this->createLocator([
             'service' => $serviceObject,
             'doctrine' => $registry,
             'form.factory' => $formFactory,
-        });
-        $container->method('getParameter')->with('parameter')->willReturn('value');
+            'parameter_bag' => $parameterBag,
+        ]);
         $service = new TestableService($container);
 
         self::assertSame($serviceObject, $service->getService('service'));
@@ -79,10 +111,41 @@ class AbstractServiceTest extends TestCase
 
     public function testGetDoctrineReturnsNullOnFailure(): void
     {
-        $container = $this->createMock(ContainerInterface::class);
-        $container->method('get')->willThrowException(new \RuntimeException('Unavailable'));
+        self::assertNull((new TestableService($this->createLocator([])))->doctrine());
+    }
 
-        self::assertNull((new TestableService($container))->doctrine());
+    public function testDoctrinePersistenceAndUserClassUtilities(): void
+    {
+        $entity = new \stdClass();
+        $repository = $this->createMock(ObjectRepository::class);
+        $entityManager = $this->createMock(ObjectManager::class);
+        $entityManager->expects(self::once())->method('persist')->with($entity);
+        $entityManager->expects(self::exactly(2))->method('flush');
+        $entityManager->expects(self::once())->method('remove')->with($entity);
+        $registry = $this->createMock(Registry::class);
+        $registry->method('getManager')->willReturn($entityManager);
+        $registry->expects(self::once())->method('getRepository')->with('App\Entity\Article')->willReturn($repository);
+        $parameterBag = $this->createMock(ContainerBagInterface::class);
+        $parameterBag->expects(self::once())->method('get')->with('easy_api.user_class')->willReturn(TestUser::class);
+        $service = new TestableService($this->createLocator([
+            'doctrine' => $registry,
+            'parameter_bag' => $parameterBag,
+        ]));
+
+        self::assertSame($entityManager, $service->entityManager());
+        self::assertSame($repository, $service->repository('App\Entity\Article'));
+        self::assertSame($entity, $service->persist($entity));
+        $service->remove($entity);
+        self::assertSame(TestUser::class, $service->userClassname());
+    }
+
+    public function testCacheIsResolvedFromLocator(): void
+    {
+        $cache = $this->createMock(CacheItemPoolInterface::class);
+        $service = new TestableService($this->createLocator(['cache.app' => $cache]));
+
+        self::assertSame($cache, $service->cache());
+        self::assertArrayHasKey('cache.app', TestableService::getSubscribedServices());
     }
 
     public function testRenderPrefersTemplatingAndCreatesANewResponse(): void
@@ -94,12 +157,10 @@ class AbstractServiceTest extends TestCase
             ->willReturn('templating content');
         $twig = $this->createMock(Environment::class);
         $twig->expects(self::never())->method('render');
-        $container = $this->createMock(ContainerInterface::class);
-        $container->method('has')->willReturnCallback(
-            static fn (string $id): bool => in_array($id, ['templating', 'twig'], true)
-        );
-        $container->expects(self::once())->method('get')->with('templating')->willReturn($templating);
-        $service = new TestableService($container);
+        $service = new TestableService($this->createLocator([
+            'templating' => $templating,
+            'twig' => $twig,
+        ]));
 
         $response = $service->renderView('view', ['name' => 'value']);
 
@@ -112,19 +173,26 @@ class AbstractServiceTest extends TestCase
     {
         $twig = $this->createMock(Environment::class);
         $twig->expects(self::once())->method('render')->with('view', [])->willReturn('twig');
-        $container = $this->createMock(ContainerInterface::class);
-        $container->method('has')->willReturnCallback(static fn (string $id): bool => 'twig' === $id);
-        $container->method('get')->with('twig')->willReturn($twig);
-        $service = new TestableService($container);
+        $service = new TestableService($this->createLocator(['twig' => $twig]));
         $response = new Response('', 201);
 
         self::assertSame($response, $service->renderView('view', [], $response));
         self::assertSame('twig', $response->getContent());
         self::assertSame(201, $response->getStatusCode());
 
-        $service = new TestableService($this->createMock(ContainerInterface::class));
+        $service = new TestableService($this->createLocator([]));
         $this->expectException(\LogicException::class);
         $service->renderView('view');
+    }
+
+    private function createLocator(array $services): ServiceLocator
+    {
+        $factories = [];
+        foreach ($services as $id => $service) {
+            $factories[$id] = static fn (): mixed => $service;
+        }
+
+        return new ServiceLocator($factories);
     }
 }
 
@@ -137,7 +205,7 @@ class TestableService extends AbstractService
 {
     public function getService(
         string $id,
-        int $invalidBehavior = ContainerInterface::EXCEPTION_ON_INVALID_REFERENCE
+        int $invalidBehavior = DiContainerInterface::EXCEPTION_ON_INVALID_REFERENCE
     ): ?object {
         return $this->get($id, $invalidBehavior);
     }
@@ -150,6 +218,36 @@ class TestableService extends AbstractService
     public function doctrine(): ?Registry
     {
         return $this->getDoctrine();
+    }
+
+    public function entityManager(): ?ObjectManager
+    {
+        return $this->getEntityManager();
+    }
+
+    public function repository(string $repository): ObjectRepository
+    {
+        return $this->getRepository($repository);
+    }
+
+    public function persist(mixed $entity): mixed
+    {
+        return $this->persistAndFlush($entity);
+    }
+
+    public function remove(mixed $entity): void
+    {
+        $this->removeAndFlush($entity);
+    }
+
+    public function userClassname(): string
+    {
+        return $this->getUserClassname();
+    }
+
+    public function cache(): CacheItemPoolInterface
+    {
+        return $this->getCache();
     }
 
     public function user(): ?AbstractUser

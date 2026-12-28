@@ -6,7 +6,10 @@ use Doctrine\Bundle\DoctrineBundle\Registry;
 use Doctrine\Persistence\ManagerRegistry;
 use EasyApiBundle\Entity\User\AbstractUser;
 use EasyApiCore\Util\CoreUtilsTrait;
-use Symfony\Component\DependencyInjection\ContainerInterface;
+use Psr\Cache\CacheItemPoolInterface;
+use Psr\Container\ContainerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\DependencyInjection\ContainerInterface as DiContainerInterface;
 use Symfony\Component\DependencyInjection\ParameterBag\ContainerBagInterface;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
@@ -15,6 +18,7 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Symfony\Component\Serializer\SerializerInterface;
 use Symfony\Component\Templating\EngineInterface;
+use Symfony\Contracts\Service\Attribute\SubscribedService;
 use Symfony\Contracts\Service\ServiceSubscriberInterface;
 use Twig\Environment;
 
@@ -23,7 +27,7 @@ abstract class AbstractService implements ServiceSubscriberInterface
     use CoreUtilsTrait;
 
     /**
-     * @var ContainerInterface
+     * @var ContainerInterface Service locator
      */
     protected ContainerInterface $container;
 
@@ -32,11 +36,6 @@ abstract class AbstractService implements ServiceSubscriberInterface
      */
     protected $user;
 
-    /**
-     * @todo: replace by ServiceLocator
-     * see https://symfony.com/doc/current/service_container/service_subscribers_locators.html
-     *
-     */
     public function __construct(ContainerInterface $container, ?TokenStorageInterface $tokenStorage = null)
     {
         $this->container = $container;
@@ -51,14 +50,19 @@ abstract class AbstractService implements ServiceSubscriberInterface
      *
      * @throws \Exception
      */
-    protected function get($id, int $invalidBehavior = ContainerInterface::EXCEPTION_ON_INVALID_REFERENCE): ?object
+    protected function get($id, int $invalidBehavior = DiContainerInterface::EXCEPTION_ON_INVALID_REFERENCE): ?object
     {
-        return $this->container->get($id, $invalidBehavior);
+        if (DiContainerInterface::IGNORE_ON_UNINITIALIZED_REFERENCE === $invalidBehavior) {
+            throw new \LogicException('IGNORE_ON_UNINITIALIZED_REFERENCE is not supported by service locators.');
+        }
+
+        if (DiContainerInterface::EXCEPTION_ON_INVALID_REFERENCE !== $invalidBehavior && !$this->container->has($id)) {
+            return null;
+        }
+
+        return $this->container->get($id);
     }
 
-    /**
-     * @return ContainerInterface
-     */
     protected function getContainer(): ContainerInterface
     {
         return $this->container;
@@ -92,7 +96,7 @@ abstract class AbstractService implements ServiceSubscriberInterface
      */
     public function getParameter($name): float|array|bool|int|string|null
     {
-        return $this->container->getParameter($name);
+        return $this->container->get('parameter_bag')->get($name);
     }
 
     /**
@@ -139,7 +143,7 @@ abstract class AbstractService implements ServiceSubscriberInterface
     }
 
     /**
-     * @return string[]
+     * @return array<string, string|SubscribedService>
      */
     public static function getSubscribedServices(): array
     {
@@ -148,6 +152,11 @@ abstract class AbstractService implements ServiceSubscriberInterface
             'templating' => '?'.EngineInterface::class,
             'twig' => '?'.Environment::class,
             'doctrine' => '?'.ManagerRegistry::class,
+            'cache.app' => new SubscribedService(
+                type: CacheItemPoolInterface::class,
+                nullable: true,
+                attributes: new Autowire(service: 'cache.app'),
+            ),
             'form.factory' => '?'.FormFactoryInterface::class,
             'security.token_storage' => '?'.TokenStorageInterface::class,
             'security.csrf.token_manager' => '?'.CsrfTokenManagerInterface::class,

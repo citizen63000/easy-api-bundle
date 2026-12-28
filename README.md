@@ -181,6 +181,9 @@ public function listAction(Request $request) { ... }
 - **Controllers**: `AbstractApiController` (constants `entityClass`, `entityCreateTypeClass`, `entityUpdateTypeClass`, `serializationGroups`, `listSerializationGroups`, `filterFields`, `filterSortFields`, `entityFilterModelClass`, `entityFilterTypeClass`, `filterService`, `defaultFilterSort`, `useSerializerCache`; helpers `getEntityOfRequest()`, `serializeForm()`, `serializeEntity()`...), `User\UserManagementController`.
 - **Event listeners**: `ApiExceptionSubscriber`, `JWTAuthenticatedListener`, `JWTFailureListener` (JWT via lexik/jwt-authentication-bundle), `FileManagerListener`.
 - **Services**: `EntitySerializer` (serialization with optional cache, `useSerializerCache`), `ListFilter`, `MediaUploader\FileManager`, `User\Tracking`, `User\UserProvider` / `UsernameEmailProvider`, `ApiDoc\*RouteDescriber` for the form attributes.
+
+`AbstractService` subclasses receive a PSR-11 service locator, not the full container. Declare additional dependencies in `getSubscribedServices()` and merge `parent::getSubscribedServices()` in overrides. Container-only calls such as `$this->container->getParameter()` or `$this->container->get($id, $behavior)` must be replaced by the class helpers; `IGNORE_ON_UNINITIALIZED_REFERENCE` is not supported because locators do not expose initialization state.
+
 - **Serializer**: `AbstractObjectSerializer`, `PublicMediaSerializer`, `PrivateMediaSerializer`.
 - **Exception**: `Exception\ApiProblemException` with `Util\ApiProblem` (RFC 7807 style error responses).
 - **Util**: `AbstractRepository`. Deprecated wrappers have been removed; use the corresponding `easy-api-core` utilities directly.

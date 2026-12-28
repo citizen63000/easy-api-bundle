@@ -12,7 +12,8 @@ use Lexik\Bundle\JWTAuthenticationBundle\Exception\JWTDecodeFailureException;
 use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
-use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\DependencyInjection\ParameterBag\ContainerBagInterface;
+use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\HttpFoundation\Request;
 
 class TrackingTest extends TestCase
@@ -45,8 +46,11 @@ class TrackingTest extends TestCase
 
     public function testMissingHistoryClassIsRejectedByBothMethods(): void
     {
-        $container = $this->createMock(ContainerInterface::class);
-        $container->method('getParameter')->with(Tracking::CONNECTION_HISTORY_CLASS_PARAMETER)->willReturn(null);
+        $parameterBag = $this->createMock(ContainerBagInterface::class);
+        $parameterBag->method('get')->with(Tracking::CONNECTION_HISTORY_CLASS_PARAMETER)->willReturn(null);
+        $container = new ServiceLocator([
+            'parameter_bag' => static fn (): mixed => $parameterBag,
+        ]);
         $tracking = new TestableTracking($container, $this->createMock(LoggerInterface::class));
         $user = new TestUser();
         $request = $this->createRequest();
@@ -177,7 +181,7 @@ class TrackingTest extends TestCase
     public function testGetTokenIdentifierRequiresTokenManager(): void
     {
         $tracking = new Tracking(
-            $this->createMock(ContainerInterface::class),
+            new ServiceLocator([]),
             $this->createMock(LoggerInterface::class)
         );
 
@@ -189,22 +193,24 @@ class TrackingTest extends TestCase
     private function createTrackingWithTokenManager(JWTTokenManagerInterface $tokenManager): Tracking
     {
         return new Tracking(
-            $this->createMock(ContainerInterface::class),
+            new ServiceLocator([]),
             $this->createMock(LoggerInterface::class),
             null,
             $tokenManager
         );
     }
 
-    private function createContainer(Registry $registry): ContainerInterface
+    private function createContainer(Registry $registry): ServiceLocator
     {
-        $container = $this->createMock(ContainerInterface::class);
-        $container->method('getParameter')
+        $parameterBag = $this->createMock(ContainerBagInterface::class);
+        $parameterBag->method('get')
             ->with(Tracking::CONNECTION_HISTORY_CLASS_PARAMETER)
             ->willReturn(TestConnectionHistory::class);
-        $container->method('get')->with('doctrine')->willReturn($registry);
 
-        return $container;
+        return new ServiceLocator([
+            'doctrine' => static fn (): mixed => $registry,
+            'parameter_bag' => static fn (): mixed => $parameterBag,
+        ]);
     }
 
     private function createRequest(): Request
