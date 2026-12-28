@@ -6,7 +6,6 @@ use Doctrine\Bundle\DoctrineBundle\Registry;
 use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\Persistence\ObjectManager;
 use Doctrine\Persistence\ObjectRepository;
-use EasyApiBundle\Entity\User\AbstractUser;
 use EasyApiBundle\Services\AbstractService;
 use EasyApiBundle\Tests\Fixtures\Entity\TestUser;
 use PHPUnit\Framework\TestCase;
@@ -21,6 +20,8 @@ use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
+use Symfony\Component\Security\Core\User\InMemoryUser;
+use Symfony\Component\Security\Core\User\UserInterface;
 use Twig\Environment;
 
 class AbstractServiceTest extends TestCase
@@ -36,6 +37,19 @@ class AbstractServiceTest extends TestCase
 
         self::assertSame($user, (new TestableService($container, $tokenStorage))->user());
         self::assertNull((new TestableService($container))->user());
+    }
+
+    public function testConstructorTracksAnyUserInterface(): void
+    {
+        $user = new InMemoryUser('user', 'password');
+        $token = $this->createMock(TokenInterface::class);
+        $token->method('getUser')->willReturn($user);
+        $tokenStorage = $this->createMock(TokenStorageInterface::class);
+        $tokenStorage->method('getToken')->willReturn($token);
+
+        $service = new TestableService($this->createLocator([]), $tokenStorage);
+
+        self::assertSame($user, $service->user());
     }
 
     public function testConstructorLeavesUserNullWhenTokenStorageHasNoToken(): void
@@ -282,7 +296,7 @@ class TestableService extends AbstractService
         return $this->getCache();
     }
 
-    public function user(): ?AbstractUser
+    public function user(): ?UserInterface
     {
         return $this->getUser();
     }

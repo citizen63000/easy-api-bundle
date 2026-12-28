@@ -3,12 +3,13 @@
 namespace EasyApiBundle\Services;
 
 use Doctrine\Persistence\ManagerRegistry;
-use EasyApiBundle\Entity\User\AbstractUser;
 use EasyApiCore\Util\CoreUtilsTrait;
 use EasyApiCore\Util\DoctrineTrait;
 use EasyApiCore\Util\ParameterTrait;
 use Psr\Cache\CacheItemPoolInterface;
+use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\ContainerInterface;
+use Psr\Container\NotFoundExceptionInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\ContainerInterface as DiContainerInterface;
 use Symfony\Component\DependencyInjection\ParameterBag\ContainerBagInterface;
@@ -16,6 +17,7 @@ use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Symfony\Component\Serializer\SerializerInterface;
 use Symfony\Component\Templating\EngineInterface;
@@ -34,10 +36,7 @@ abstract class AbstractService implements ServiceSubscriberInterface
      */
     protected ContainerInterface $container;
 
-    /**
-     * @var AbstractUser|null
-     */
-    protected $user;
+    protected ?UserInterface $user;
 
     public function __construct(ContainerInterface $container, ?TokenStorageInterface $tokenStorage = null)
     {
@@ -50,8 +49,8 @@ abstract class AbstractService implements ServiceSubscriberInterface
      * @param int $invalidBehavior
      *
      * @return object|null
-     *
-     * @throws \Exception
+     * @throws ContainerExceptionInterface
+     * @throws NotFoundExceptionInterface
      */
     protected function get($id, int $invalidBehavior = DiContainerInterface::EXCEPTION_ON_INVALID_REFERENCE): ?object
     {
@@ -72,9 +71,9 @@ abstract class AbstractService implements ServiceSubscriberInterface
     }
 
     /**
-     * @return AbstractUser|null
+     * @return UserInterface|null
      */
-    protected function getUser(): ?AbstractUser
+    protected function getUser(): ?UserInterface
     {
         return $this->user;
     }
@@ -88,8 +87,9 @@ abstract class AbstractService implements ServiceSubscriberInterface
      *
      * @return ?Response A Response instance
      *
+     * @throws ContainerExceptionInterface
+     * @throws NotFoundExceptionInterface
      * @final since version 3.4
-     *
      */
     protected function render(string $view, array $parameters = [], ?Response $response = null): ?Response
     {
@@ -116,6 +116,8 @@ abstract class AbstractService implements ServiceSubscriberInterface
      * @param mixed|null $data The initial data for the form
      * @param array $options Options for the form
      * @return FormInterface
+     * @throws ContainerExceptionInterface
+     * @throws NotFoundExceptionInterface
      */
     protected function createForm(string $type, mixed $data = null, array $options = []): FormInterface
     {
