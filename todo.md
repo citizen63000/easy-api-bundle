@@ -4,7 +4,7 @@
 
 ## Défauts fonctionnels
 
-- [ ] **Réparer `Entity/MagicGettersSettersTrait.php`** : `__get()` et `__set()` utilisent la propriété littérale `$this->property` au lieu de `$this->$property`. Le trait ne remplit donc pas son rôle et peut aussi créer des propriétés dynamiques dépréciées.
+- [x] **Réparer `Entity/MagicGettersSettersTrait.php`** : `__get()` et `__set()` utilisent désormais `$this->$property`. Les tests vérifient la lecture et l’écriture de la propriété demandée, sans altérer une propriété littérale `property` ni créer de propriété dynamique.
 - [ ] **Rendre `easy_api.authentication` effectif** : le paramètre est documenté comme activant/désactivant les listeners JWT, mais les listeners de `Resources/config/services.yml` sont toujours enregistrés, même lorsque la valeur est `false`.
 - [ ] **Corriger la configuration `easy_api.traits.*`** : ces paramètres sont documentés comme surchargeables mais ne sont consommés nulle part dans le bundle ou `easy-api-core`. Les rendre effectifs ou retirer la configuration trompeuse.
 - [ ] **Corriger la valeur par défaut `traits.crud_list`** : elle référence `CrudListControllerTrait`, absent du projet, alors que le trait disponible est `CrudFilteredListControllerTrait`. Synchroniser également l’exemple du README.
