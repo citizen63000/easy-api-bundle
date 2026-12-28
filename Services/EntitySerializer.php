@@ -98,15 +98,26 @@ class EntitySerializer
      * Delete every context/format variant for this entity.
      *
      * @throws InvalidArgumentException
+     * @throws \RuntimeException When the cache adapter rejects the invalidation.
      */
-    public function clearCache(AbstractBaseEntity $entity)
+    public function clearCache(AbstractBaseEntity $entity): void
     {
-        $this->getAdapter()->clear(self::getEntityCachePrefix($entity));
+        $this->clearPrefix(self::getEntityCachePrefix($entity));
     }
 
-    public function clearAllCaches()
+    /**
+     * @throws \RuntimeException When the cache adapter rejects the invalidation.
+     */
+    public function clearAllCaches(): void
     {
-        $this->getAdapter()->clear(self::CACHE_NAME_PREFIX);
+        $this->clearPrefix(self::CACHE_NAME_PREFIX);
+    }
+
+    private function clearPrefix(string $prefix): void
+    {
+        if (!$this->getAdapter()->clear($prefix)) {
+            throw new \RuntimeException(sprintf('Failed to clear serialization cache entries with prefix "%s".', $prefix));
+        }
     }
 
     private function getAdapter(): AdapterInterface

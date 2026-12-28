@@ -48,8 +48,28 @@ final class ApiDocumentationTest extends FunctionalTestCase
         self::assertArrayHasKey('/api/articles/search', $documentation['paths']);
 
         $parameters = $documentation['paths']['/api/articles/search']['get']['parameters'];
-        self::assertSame(['title', 'page'], array_column($parameters, 'name'));
-        self::assertSame(['query', 'query'], array_column($parameters, 'in'));
+        self::assertSame(['title', 'page', 'publishedOn', 'publishedAt'], array_column($parameters, 'name'));
+        self::assertSame(['query', 'query', 'query', 'query'], array_column($parameters, 'in'));
+        $schemas = array_column($parameters, 'schema', 'name');
+        self::assertSame(['type' => 'string'], $schemas['title']);
+        self::assertSame(['type' => 'integer'], $schemas['page']);
+        self::assertSame(['type' => 'string', 'format' => 'date'], $schemas['publishedOn']);
+        self::assertSame(['type' => 'string', 'format' => 'date-time'], $schemas['publishedAt']);
+    }
+
+    public function testNelmioDocumentsDownloadResponses(): void
+    {
+        $response = $this->handleRequest('/api-doc.json');
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        $documentation = json_decode($response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        $path = '/api/articles/{id}/download';
+        self::assertArrayHasKey($path, $documentation['paths']);
+        $responses = $documentation['paths'][$path]['get']['responses'];
+        self::assertSame([200, 404, 405], array_keys($responses));
+        self::assertSame('Successful operation', $responses['200']['description']);
+        self::assertSame('Entity not found', $responses['404']['description']);
+        self::assertSame('Method not allowed', $responses['405']['description']);
     }
 
     public function testNelmioCanDescribeMediaWithoutSerializationGroups(): void

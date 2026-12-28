@@ -38,8 +38,8 @@ class RouteDescriberTypeTest extends TestCase
             [new IntegerType(), 'integer'],
             [new NumberType(), 'number'],
             [new CheckboxType(), 'boolean'],
-            [new DateType(), 'date'],
-            [new DateTimeType(), 'dateTime'],
+            [new DateType(), 'string'],
+            [new DateTimeType(), 'string'],
             [new TextType(), 'string'],
         ];
     }
@@ -55,7 +55,7 @@ class RouteDescriberTypeTest extends TestCase
     /**
      * @dataProvider dateDescriptionProvider
      */
-    public function testFilterParameterDescriptions(object $innerType, string $fieldName, string $expected): void
+    public function testFilterParameterDescriptions(object $innerType, string $fieldName, string $expected, string $expectedFormat): void
     {
         $describer = new TestableGetFormFilterParameterRouteDescriber($this->createMock(FormFactoryInterface::class));
         $field = $this->createMock(FormInterface::class);
@@ -65,13 +65,15 @@ class RouteDescriberTypeTest extends TestCase
         $parameter = $describer->parameter($field, new \OpenApi\Annotations\Get([]));
 
         self::assertSame($expected, $parameter->description);
+        self::assertSame('string', $parameter->schema->type);
+        self::assertSame($expectedFormat, $parameter->schema->format);
     }
 
     public static function dateDescriptionProvider(): array
     {
         return [
-            [new DateType(), 'date', 'yyyy-mm-dd'],
-            [new DateTimeType(), 'createdAt', 'yyyy-mm-dd h:i:s'],
+            [new DateType(), 'date', 'yyyy-mm-dd', 'date'],
+            [new DateTimeType(), 'createdAt', 'yyyy-mm-dd h:i:s', 'date-time'],
         ];
     }
 

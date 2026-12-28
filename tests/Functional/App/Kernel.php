@@ -19,6 +19,7 @@ use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Kernel as BaseKernel;
 use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
+use Stof\DoctrineExtensionsBundle\StofDoctrineExtensionsBundle;
 use Vich\UploaderBundle\VichUploaderBundle;
 
 final class Kernel extends BaseKernel
@@ -32,6 +33,7 @@ final class Kernel extends BaseKernel
             new SecurityBundle(),
             new MonologBundle(),
             new DoctrineBundle(),
+            new StofDoctrineExtensionsBundle(),
             new VichUploaderBundle(),
             new NelmioApiDocBundle(),
             new FOSRestBundle(),
@@ -109,6 +111,11 @@ final class Kernel extends BaseKernel
                         'alias' => 'Functional',
                     ],
                 ],
+            ],
+        ]);
+        $container->extension('stof_doctrine_extensions', [
+            'orm' => [
+                'default' => ['timestampable' => true],
             ],
         ]);
         $container->extension('vich_uploader', [

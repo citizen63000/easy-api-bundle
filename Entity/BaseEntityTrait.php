@@ -4,7 +4,7 @@ namespace EasyApiBundle\Entity;
 
 use Doctrine\ORM\Mapping as ORM;
 use Gedmo\Mapping\Annotation as Gedmo;
-use \DateTimeInterface;
+use DateTimeInterface;
 
 trait BaseEntityTrait
 {
@@ -13,15 +13,11 @@ trait BaseEntityTrait
     #[ORM\Column(type: 'integer', nullable: false)]
     protected int $id;
 
-    /**
-     * @Gedmo\Timestampable(on="create")
-     */
+    #[Gedmo\Timestampable(on: 'create')]
     #[ORM\Column(type: 'datetime', nullable: false)]
     protected DateTimeInterface $createdAt;
 
-    /**
-     * @Gedmo\Timestampable(on="update")
-     */
+    #[Gedmo\Timestampable(on: 'update')]
     #[ORM\Column(type: 'datetime', nullable: false)]
     protected DateTimeInterface $updatedAt;
 

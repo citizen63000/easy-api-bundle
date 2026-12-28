@@ -20,7 +20,6 @@ use EasyApiCore\Util\CoreUtilsTrait;
 use EasyApiCore\Util\Forms\FormSerializer;
 use EasyApiCore\Util\Forms\SerializedForm;
 use FOS\RestBundle\Controller\AbstractFOSRestController;
-use Psr\Cache\InvalidArgumentException;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\NotFoundExceptionInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -346,10 +345,7 @@ abstract class AbstractApiController extends AbstractFOSRestController
     protected function clearSerializerCache($entity): void
     {
         if (static::useSerializerCache) {
-            try {
-                $this->container->get(EntitySerializer::class)->clearCache($entity);
-            } catch (\Exception|InvalidArgumentException $e) {
-            }
+            $this->container->get(EntitySerializer::class)->clearCache($entity);
         }
     }
 

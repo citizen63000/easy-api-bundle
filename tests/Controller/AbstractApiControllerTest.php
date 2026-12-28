@@ -141,6 +141,34 @@ class AbstractApiControllerTest extends TestCase
         $controller->entityOfRequest(new Request(attributes: ['id' => 99]));
     }
 
+    public function testClearSerializerCachePropagatesInvalidationFailures(): void
+    {
+        $entity = new TestEntity();
+        $entitySerializer = $this->createMock(EntitySerializer::class);
+        $entitySerializer->expects(self::once())
+            ->method('clearCache')
+            ->with($entity)
+            ->willThrowException(new \RuntimeException('Cache invalidation failed'));
+        $container = $this->createMock(ContainerInterface::class);
+        $container->expects(self::once())
+            ->method('get')
+            ->with(EntitySerializer::class)
+            ->willReturn($entitySerializer);
+        $controller = new class () extends TestableApiController {
+            public const bool useSerializerCache = true;
+
+            public function clearCache(TestEntity $entity): void
+            {
+                $this->clearSerializerCache($entity);
+            }
+        };
+        $controller->setContainer($container);
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Cache invalidation failed');
+        $controller->clearCache($entity);
+    }
+
     public function testSubscribedServicesIncludeBundleServices(): void
     {
         $services = TestableApiController::getSubscribedServices();

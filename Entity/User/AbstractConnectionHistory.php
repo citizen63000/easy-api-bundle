@@ -66,15 +66,11 @@ abstract class AbstractConnectionHistory
     #[ORM\Column(type: 'boolean', nullable: true)]
     protected bool $isTouch = false;
 
-    /**
-     * @Gedmo\Timestampable(on="create")
-     */
+    #[Gedmo\Timestampable(on: 'create')]
     #[ORM\Column(type: 'datetime')]
     protected ?DateTimeInterface $loginDate = null;
 
-    /**
-     * @Gedmo\Timestampable(on="create")
-     */
+    #[Gedmo\Timestampable(on: 'create')]
     #[ORM\Column(type: 'datetime')]
     protected ?DateTimeInterface $lastActionDate = null;
 

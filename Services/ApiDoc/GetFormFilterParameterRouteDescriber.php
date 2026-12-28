@@ -19,13 +19,13 @@ class GetFormFilterParameterRouteDescriber extends GetFormParameterRouteDescribe
 
     protected function createParameter(FormInterface $field, Operation $operation, string $description = ''): Parameter
     {
-        $type = $this->convertFormTypeToParameterType($field->getConfig());
+        $format = $this->convertFormTypeToParameterFormat($field->getConfig());
 
         if ('sort' === $field->getName()) {
             $description = 'field1:asc,field2:desc';
-        } elseif ('dateTime' === $type) {
+        } elseif ('date-time' === $format) {
             $description = 'yyyy-mm-dd h:i:s';
-        } elseif ('date' === $type) {
+        } elseif ('date' === $format) {
             $description = 'yyyy-mm-dd';
         }
 

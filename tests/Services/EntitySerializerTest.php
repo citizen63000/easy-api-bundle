@@ -8,6 +8,7 @@ use EasyApiBundle\Services\EntitySerializer;
 use EasyApiBundle\Tests\Fixtures\Entity\TestEntity;
 use PHPUnit\Framework\TestCase;
 use Psr\Cache\CacheItemPoolInterface;
+use Symfony\Component\Cache\Adapter\AdapterInterface;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\Serializer\SerializerInterface;
 
@@ -129,6 +130,30 @@ class EntitySerializerTest extends TestCase
         $this->expectException(\LogicException::class);
         $this->expectExceptionMessage('Prefix cache invalidation requires a Symfony Cache AdapterInterface pool.');
         $entitySerializer->clearCache($this->createEntity(42));
+    }
+
+    public function testClearCacheThrowsWhenAdapterRejectsInvalidation(): void
+    {
+        $entity = $this->createEntity(42);
+        $prefix = 'easySerializerCache.EasyApiBundle_Tests_Fixtures_Entity_TestEntity.42.';
+        $cache = $this->createMock(AdapterInterface::class);
+        $cache->expects(self::once())->method('clear')->with($prefix)->willReturn(false);
+        $entitySerializer = new EntitySerializer($this->createMock(SerializerInterface::class), $cache);
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage(sprintf('Failed to clear serialization cache entries with prefix "%s".', $prefix));
+        $entitySerializer->clearCache($entity);
+    }
+
+    public function testClearAllCachesThrowsWhenAdapterRejectsInvalidation(): void
+    {
+        $cache = $this->createMock(AdapterInterface::class);
+        $cache->expects(self::once())->method('clear')->with('easySerializerCache.')->willReturn(false);
+        $entitySerializer = new EntitySerializer($this->createMock(SerializerInterface::class), $cache);
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Failed to clear serialization cache entries with prefix "easySerializerCache.".');
+        $entitySerializer->clearAllCaches();
     }
 
     public function testClearAllCachesOnlyInvalidatesBundleEntries(): void

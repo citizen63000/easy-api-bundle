@@ -18,9 +18,6 @@ class Article extends AbstractBaseEntity
     {
         parent::__construct();
         $this->title = $title;
-        $now = new \DateTimeImmutable();
-        $this->setCreatedAt($now);
-        $this->setUpdatedAt($now);
     }
 
     public function getTitle(): string

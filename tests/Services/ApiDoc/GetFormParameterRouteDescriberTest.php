@@ -35,6 +35,7 @@ class GetFormParameterRouteDescriberTest extends TestCase
         self::assertSame('name', $parameters[0]->name);
         self::assertSame('query', $parameters[0]->in);
         self::assertTrue($parameters[0]->required);
+        self::assertSame('string', $parameters[0]->schema->type);
     }
 
     public function testFilterDescribeUsesAttributeOptions(): void
