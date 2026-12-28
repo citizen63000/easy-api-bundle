@@ -42,7 +42,7 @@ easy_api:
   traits:                                                 # trait classes used by the CRUD controller traits (overridable)
     crud: 'EasyApiBundle\Util\Controller\CrudControllerTrait'
     crud_get: 'EasyApiBundle\Util\Controller\CrudGetControllerTrait'
-    crud_list: 'EasyApiBundle\Util\Controller\CrudListControllerTrait'
+    crud_list: 'EasyApiBundle\Util\Controller\CrudFilteredListControllerTrait'
     crud_create: 'EasyApiBundle\Util\Controller\CrudCreateControllerTrait'
     crud_update: 'EasyApiBundle\Util\Controller\CrudUpdateControllerTrait'
     crud_delete: 'EasyApiBundle\Util\Controller\CrudDeleteControllerTrait'

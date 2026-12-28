@@ -37,7 +37,7 @@ final class ConfigurationTest extends TestCase
             [
                 'crud' => 'EasyApiBundle\\Util\\Controller\\CrudControllerTrait',
                 'crud_get' => 'EasyApiBundle\\Util\\Controller\\CrudGetControllerTrait',
-                'crud_list' => 'EasyApiBundle\\Util\\Controller\\CrudListControllerTrait',
+                'crud_list' => 'EasyApiBundle\\Util\\Controller\\CrudFilteredListControllerTrait',
                 'crud_create' => 'EasyApiBundle\\Util\\Controller\\CrudCreateControllerTrait',
                 'crud_update' => 'EasyApiBundle\\Util\\Controller\\CrudUpdateControllerTrait',
                 'crud_delete' => 'EasyApiBundle\\Util\\Controller\\CrudDeleteControllerTrait',
@@ -45,6 +45,7 @@ final class ConfigurationTest extends TestCase
             ],
             $config['traits']
         );
+        self::assertTrue(trait_exists($config['traits']['crud_list']));
     }
 
     public function testUserClassIsRequired(): void
