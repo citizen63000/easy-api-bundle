@@ -22,7 +22,6 @@
     "nelmio/api-doc-bundle": "^5.14",
     "nelmio/cors-bundle": "^2.2",
     "ramsey/uuid-doctrine": "^2.0",
-    "sensio/framework-extra-bundle": "^v6.2",
     "stof/doctrine-extensions-bundle": "^1.7",
     "symfony/asset": "^6.4",
     "symfony/console": "^6.4",

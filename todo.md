@@ -30,9 +30,10 @@
 - [ ] **Nettoyer les anciennes API utilisateur** : `AbstractUser::getPassword()` et `getSalt()` sont des placeholders vides avec un type de retour `string`, donc peuvent provoquer une `TypeError`. `UserProvider::loadUserByUsername()` reste également déprécié. Implémenter les contrats nécessaires ou retirer ces API lors de la prochaine version majeure.
 - [ ] **Terminer la refactorisation de `AbstractService`** : le TODO demande de remplacer l’injection du conteneur complet par un `ServiceLocator`, alors que la classe implémente déjà `ServiceSubscriberInterface`.
 - [ ] **Typer le contrat de `FileManagerListener`** : remplacer le `method_exists($entity, 'setFileManager')` par une interface dédiée et un `instanceof`, comme le demande le TODO présent dans le listener.
-- [ ] **Retirer ou remplacer les dépendances abandonnées** : `doctrine/common` et `sensio/framework-extra-bundle` sont encore des dépendances directes sans usage trouvé dans le bundle ; `doctrine/annotations` et `doctrine/cache` restent présents transitivement. Réévaluer leur suppression après la migration des annotations Gedmo.
+- [x] **Retirer `sensio/framework-extra-bundle` et `doctrine/annotations`** : la dépendance directe inutilisée et la dépendance transitive devenue inutile ont été supprimées avec Composer après la migration des mappings en attributs.
+- [ ] **Retirer ou remplacer les dépendances abandonnées restantes** : `doctrine/common` est encore une dépendance directe sans usage trouvé dans le bundle et `doctrine/cache` reste présente transitivement. Réévaluer leur suppression séparément.
 - [ ] **Synchroniser le README avec le code** : la section Compatibility annonce encore Doctrine ORM `^2.7` alors que `composer.json` exige `^2.20`, et la section Performance recommande `CacheableSupportsMethodInterface`, déprécié au profit de `getSupportedTypes()`.
-- [ ] **Régénérer le `composer.lock` local** : `composer validate --no-check-publish` signale actuellement que le lock n’est plus synchronisé avec `composer.json`. Le lock est ignoré par Git dans ce projet ; le régénérer pour fiabiliser l’environnement de développement sans nécessairement le versionner.
+- [x] **Régénérer le `composer.lock` local** : le lock a été régénéré lors de la suppression des dépendances et `composer validate --no-check-publish` confirme sa synchronisation avec `composer.json`. Il reste ignoré par Git dans ce projet.
 
 ## Tests restant à ajouter
 
