@@ -83,3 +83,4 @@
 /composer.lock
 /mimes.php
 /.vibe/config.toml
+/.env
