@@ -6,9 +6,13 @@ namespace EasyApiBundle\Tests\Services\MediaUploader;
 
 use EasyApiBundle\Exception\ApiProblemException;
 use EasyApiBundle\Services\MediaUploader\FileManager;
+use EasyApiBundle\Services\MediaUploader\TemporaryUploadedFile;
+use EasyApiBundle\Services\MediaUploader\WebUrlFetcher;
 use EasyApiBundle\Tests\Fixtures\Media\TestMedia;
 use EasyApiBundle\Tests\Fixtures\Stream\FakeFileStream;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Filesystem\Exception\IOException;
+use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Vich\UploaderBundle\Storage\StorageInterface;
@@ -104,19 +108,263 @@ class FileManagerTest extends TestCase
 
     public function testCreateFromWebUrlCreatesUploadedMedia(): void
     {
-        $path = $this->createTemporaryFile('hello');
-        $urlPath = $path.'.txt';
-        rename($path, $urlPath);
-        $this->temporaryFiles[] = $urlPath;
-        $fileManager = new FileManager($this->createMock(StorageInterface::class));
+        $url = 'https://example.com/files/hello.txt';
+        $fetcher = $this->createMock(WebUrlFetcher::class);
+        $fetcher->expects(self::once())
+            ->method('fetch')
+            ->with($url, 1000)
+            ->willReturn('hello');
+        $fileManager = new FileManager($this->createMock(StorageInterface::class), $fetcher);
 
-        $media = $fileManager->createFromWebUrl(TestMedia::class, 'file://'.$urlPath);
+        $media = $fileManager->createFromWebUrl(DownloadableMedia::class, $url);
+        $path = $media->getFile()->getPathname();
+        $this->temporaryFiles[] = $path;
+
+        self::assertInstanceOf(DownloadableMedia::class, $media);
+        self::assertInstanceOf(UploadedFile::class, $media->getFile());
+        self::assertInstanceOf(TemporaryUploadedFile::class, $media->getFile());
+        self::assertSame('hello.txt', $media->getFile()->getClientOriginalName());
+        self::assertSame('text/plain', $media->getFile()->getClientMimeType());
+        self::assertSame('hello', file_get_contents($path));
+    }
+
+    /**
+     * @dataProvider validMaxSizeProvider
+     */
+    public function testCreateFromWebUrlAppliesConfiguredMaxSize(?string $maxSize, int $expectedMaxBytes): void
+    {
+        ConfigurableDownloadMedia::$maxsize = $maxSize;
+        $url = 'https://example.com/files/hello.txt';
+        $fetcher = $this->createMock(WebUrlFetcher::class);
+        $fetcher->expects(self::once())
+            ->method('fetch')
+            ->with($url, $expectedMaxBytes)
+            ->willReturn('hello');
+        $fileManager = new FileManager($this->createMock(StorageInterface::class), $fetcher);
+
+        try {
+            $media = $fileManager->createFromWebUrl(ConfigurableDownloadMedia::class, $url);
+            $path = $media->getFile()->getPathname();
+            $this->temporaryFiles[] = $path;
+
+            self::assertSame('hello', file_get_contents($path));
+        } finally {
+            ConfigurableDownloadMedia::$maxsize = null;
+        }
+    }
+
+    public static function validMaxSizeProvider(): array
+    {
+        return [
+            'default null' => [null, 10485760],
+            'default empty' => ['', 10485760],
+            'bytes' => ['512', 512],
+            'decimal kilobytes' => ['1K', 1000],
+            'binary kilobytes' => ['1Ki', 1024],
+            'decimal megabytes' => ['3M', 3000000],
+            'binary megabytes' => ['3Mi', 3145728],
+            'decimal gigabytes' => ['1G', 1000000000],
+            'binary gigabytes' => ['1Gi', 1073741824],
+        ];
+    }
+
+    public function testCreateFromWebUrlAcceptsFilenameWithoutExtension(): void
+    {
+        $url = 'https://example.com/files/README';
+        $fetcher = $this->createMock(WebUrlFetcher::class);
+        $fetcher->method('fetch')->willReturn('hello');
+        $fileManager = new FileManager($this->createMock(StorageInterface::class), $fetcher);
+
+        $media = $fileManager->createFromWebUrl(DownloadableMedia::class, $url);
         $this->temporaryFiles[] = $media->getFile()->getPathname();
 
-        self::assertInstanceOf(TestMedia::class, $media);
-        self::assertInstanceOf(UploadedFile::class, $media->getFile());
-        self::assertSame(basename($urlPath), $media->getFile()->getClientOriginalName());
-        self::assertSame('hello', file_get_contents($media->getFile()->getPathname()));
+        self::assertSame('README', $media->getFile()->getClientOriginalName());
+    }
+
+    public function testCreateFromWebUrlRemovesTemporaryFileWhenUploadIsDestroyed(): void
+    {
+        $fetcher = $this->createMock(WebUrlFetcher::class);
+        $fetcher->method('fetch')->willReturn('hello');
+        $fileManager = new FileManager($this->createMock(StorageInterface::class), $fetcher);
+        $media = $fileManager->createFromWebUrl(DownloadableMedia::class, 'https://example.com/hello.txt');
+        $path = $media->getFile()->getPathname();
+        self::assertFileExists($path);
+
+        unset($media);
+        gc_collect_cycles();
+
+        self::assertFileDoesNotExist($path);
+    }
+
+    public function testTemporaryUploadCleanupPreservesMovedFile(): void
+    {
+        $fetcher = $this->createMock(WebUrlFetcher::class);
+        $fetcher->method('fetch')->willReturn('hello');
+        $fileManager = new FileManager($this->createMock(StorageInterface::class), $fetcher);
+        $media = $fileManager->createFromWebUrl(DownloadableMedia::class, 'https://example.com/hello.txt');
+        $sourcePath = $media->getFile()->getPathname();
+        $targetName = 'easy_api_moved_'.bin2hex(random_bytes(8)).'.txt';
+        $targetPath = sys_get_temp_dir().'/'.$targetName;
+        $this->temporaryFiles[] = $targetPath;
+
+        $movedFile = $media->getFile()->move(sys_get_temp_dir(), $targetName);
+        self::assertFileDoesNotExist($sourcePath);
+        self::assertSame($targetPath, $movedFile->getPathname());
+
+        unset($media, $movedFile);
+        gc_collect_cycles();
+
+        self::assertFileExists($targetPath);
+        self::assertSame('hello', file_get_contents($targetPath));
+    }
+
+    public function testCreateFromWebUrlPropagatesDownloadFailure(): void
+    {
+        $fetcher = $this->createMock(WebUrlFetcher::class);
+        $fetcher->method('fetch')->willThrowException(new \RuntimeException('network failed'));
+        $fileManager = new FileManager($this->createMock(StorageInterface::class), $fetcher);
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('network failed');
+        $fileManager->createFromWebUrl(DownloadableMedia::class, 'https://example.com/hello.txt');
+    }
+
+    public function testCreateFromWebUrlRejectsDisallowedMimeWithoutCreatingTemporaryFile(): void
+    {
+        $filesBefore = glob(sys_get_temp_dir().'/easy_api_download_*') ?: [];
+        $fetcher = $this->createMock(WebUrlFetcher::class);
+        $fetcher->method('fetch')->willReturn("\x00\x01\x02\x03");
+        $fileManager = new FileManager($this->createMock(StorageInterface::class), $fetcher);
+
+        try {
+            $fileManager->createFromWebUrl(DownloadableMedia::class, 'https://example.com/hello.txt');
+            self::fail('A MIME type exception was expected.');
+        } catch (\RuntimeException $exception) {
+            self::assertStringContainsString('MIME type', $exception->getMessage());
+        }
+
+        self::assertSame($filesBefore, glob(sys_get_temp_dir().'/easy_api_download_*') ?: []);
+    }
+
+    public function testCreateFromWebUrlRequiresAllowedMimeTypes(): void
+    {
+        $fetcher = $this->createMock(WebUrlFetcher::class);
+        $fetcher->expects(self::never())->method('fetch');
+        $fileManager = new FileManager($this->createMock(StorageInterface::class), $fetcher);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('at least one allowed MIME type');
+        $fileManager->createFromWebUrl(TestMedia::class, 'https://example.com/hello.txt');
+    }
+
+    public function testCreateFromWebUrlRejectsInvalidAllowedMimeType(): void
+    {
+        $fetcher = $this->createMock(WebUrlFetcher::class);
+        $fetcher->expects(self::never())->method('fetch');
+        $fileManager = new FileManager($this->createMock(StorageInterface::class), $fetcher);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('invalid allowed MIME type');
+        $fileManager->createFromWebUrl(InvalidMimeMedia::class, 'https://example.com/hello.txt');
+    }
+
+    /**
+     * @dataProvider invalidMaxSizeProvider
+     */
+    public function testCreateFromWebUrlRejectsInvalidMaxSize(string $maxSize): void
+    {
+        ConfigurableDownloadMedia::$maxsize = $maxSize;
+        $fetcher = $this->createMock(WebUrlFetcher::class);
+        $fetcher->expects(self::never())->method('fetch');
+        $fileManager = new FileManager($this->createMock(StorageInterface::class), $fetcher);
+
+        try {
+            $this->expectException(\InvalidArgumentException::class);
+            $this->expectExceptionMessage('invalid maxsize configuration');
+            $fileManager->createFromWebUrl(ConfigurableDownloadMedia::class, 'https://example.com/hello.txt');
+        } finally {
+            ConfigurableDownloadMedia::$maxsize = null;
+        }
+    }
+
+    public static function invalidMaxSizeProvider(): array
+    {
+        return [
+            'malformed' => ['invalid'],
+            'zero' => ['0'],
+            'integer overflow' => ['999999999999999999999999'],
+            'maximum integer' => [(string) PHP_INT_MAX],
+            'multiplier overflow' => [(string) PHP_INT_MAX.'Ki'],
+            'B suffix' => ['2KB'],
+            'unsupported unit' => ['1T'],
+            'surrounding whitespace' => [' 4K '],
+        ];
+    }
+
+    /**
+     * @dataProvider invalidFilenameUrlProvider
+     */
+    public function testCreateFromWebUrlRejectsInvalidFilename(string $url): void
+    {
+        $fetcher = $this->createMock(WebUrlFetcher::class);
+        $fetcher->expects(self::never())->method('fetch');
+        $fileManager = new FileManager($this->createMock(StorageInterface::class), $fetcher);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $fileManager->createFromWebUrl(DownloadableMedia::class, $url);
+    }
+
+    public static function invalidFilenameUrlProvider(): array
+    {
+        return [
+            'missing path' => ['https://example.com'],
+            'directory' => ['https://example.com/files/'],
+            'parent directory' => ['https://example.com/files/%2E%2E'],
+            'encoded slash' => ['https://example.com/files/%2Fetc'],
+            'control character' => ['https://example.com/files/%00.txt'],
+            'invalid port' => ['https://example.com:65536/hello.txt'],
+        ];
+    }
+
+    public function testCreateFromWebUrlPropagatesTemporaryFileCreationFailure(): void
+    {
+        $fetcher = $this->createMock(WebUrlFetcher::class);
+        $fetcher->method('fetch')->willReturn('hello');
+        $filesystem = $this->createMock(Filesystem::class);
+        $filesystem->expects(self::once())
+            ->method('tempnam')
+            ->willThrowException(new IOException('tempnam failed'));
+        $filesystem->expects(self::never())->method('dumpFile');
+        $fileManager = new FileManager($this->createMock(StorageInterface::class), $fetcher, $filesystem);
+
+        $this->expectException(IOException::class);
+        $this->expectExceptionMessage('tempnam failed');
+        $fileManager->createFromWebUrl(DownloadableMedia::class, 'https://example.com/hello.txt');
+    }
+
+    public function testCreateFromWebUrlRemovesTemporaryFileWhenWriteFails(): void
+    {
+        $temporaryPath = tempnam(sys_get_temp_dir(), 'easy_api_download_');
+        self::assertIsString($temporaryPath);
+        $this->temporaryFiles[] = $temporaryPath;
+        $fetcher = $this->createMock(WebUrlFetcher::class);
+        $fetcher->method('fetch')->willReturn('hello');
+        $filesystem = $this->createMock(Filesystem::class);
+        $filesystem->expects(self::once())->method('tempnam')->willReturn($temporaryPath);
+        $filesystem->expects(self::once())
+            ->method('dumpFile')
+            ->with($temporaryPath, 'hello')
+            ->willThrowException(new \RuntimeException('write failed'));
+        $fileManager = new FileManager($this->createMock(StorageInterface::class), $fetcher, $filesystem);
+
+        try {
+            $fileManager->createFromWebUrl(DownloadableMedia::class, 'https://example.com/hello.txt');
+            self::fail('A write exception was expected.');
+        } catch (\RuntimeException $exception) {
+            self::assertSame('write failed', $exception->getMessage());
+        }
+
+        self::assertFileDoesNotExist($temporaryPath);
     }
 
     public function testCreateFromWebUrlRejectsInvalidMediaClass(): void
@@ -192,4 +440,23 @@ class FileManagerTest extends TestCase
 
         return $path;
     }
+}
+
+class DownloadableMedia extends TestMedia
+{
+    public static array $mimeTypes = ['text/plain'];
+
+    public static ?string $maxsize = '1K';
+}
+
+class ConfigurableDownloadMedia extends TestMedia
+{
+    public static array $mimeTypes = ['text/plain'];
+
+    public static ?string $maxsize = null;
+}
+
+class InvalidMimeMedia extends TestMedia
+{
+    public static array $mimeTypes = [''];
 }

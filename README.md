@@ -118,6 +118,10 @@ api_my_entity:
 
 Entities use Symfony serialization groups (`#[Groups([...])]`).
 
+### Web URL media downloads
+
+`FileManager::createFromWebUrl()` accepts only HTTPS URLs containing a filename, without credentials or raw control characters. Redirects and non-public IPv4/IPv6 destinations are refused, DNS resolution is pinned to the validated address for the request, and HTTP downloads have a 10-second overall deadline. The media class must declare at least one exact allowed MIME type in `static $mimeTypes`. Its `static $maxsize` uses the same formats as Symfony's `File` constraint (`K`/`M`/`G` decimal and `Ki`/`Mi`/`Gi` binary), and defaults to 10 MiB. The temporary file is removed on failure and when the returned uploaded file is destroyed.
+
 ## Forms
 
 - `EasyApiBundle\Form\Type\AbstractApiType`: base form type (extends the core one) with conditional validation groups.
@@ -207,14 +211,14 @@ protected static function assertMyAssertion($key, $parameter, $value): void
 ## Performance optimization
 
 - When `useSerializerCache` is enabled, every entry is hashed by entity, format and serialization context. CRUD mutations delete all variants sharing the entity's key prefix, without invalidating other entities. Contexts containing objects, resources or closures bypass the cache. Prefix invalidation requires a Symfony Cache `AdapterInterface` pool.
-- Implement `Symfony\Component\Serializer\Normalizer\CacheableSupportsMethodInterface` on normalizers (see https://symfony.com/doc/current/serializer/custom_normalizer.html)
+- Implement `getSupportedTypes(?string $format): array` on normalizers, mapping each supported type to `true` when the result of `supportsNormalization()` can be cached (see https://symfony.com/doc/current/serializer/custom_normalizer.html).
 - see https://symfony.com/doc/current/performance.html
 
 ## Compatibility
 
 - PHP ^8.4
 - Symfony ^6.4
-- Doctrine ORM ^2.7
+- Doctrine ORM ^2.20
 - FOSRestBundle, LexikJWTAuthenticationBundle, NelmioApiDocBundle, VichUploaderBundle (see `composer.json`)
 
 ## Support

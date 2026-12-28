@@ -35,12 +35,12 @@ Le répertoire du projet est monté dans `/app` et le `working_dir` du service `
 
 ### État mesuré
 
-- **53 fichiers de test**, **273 tests**, **1064 assertions**, aucun test skippé.
-- **74 fichiers PHP** dans `tests/` (tests et fixtures, hors `tests/Functional/var/`) passent `php -l`.
+- **54 fichiers de test**, **350 tests**, **1240 assertions**, aucun test skippé.
+- **75 fichiers PHP** dans `tests/` (tests et fixtures, hors `tests/Functional/var/`) passent `php -l`.
 - Dernier rapport `--coverage-text` avec la configuration actuelle :
-  - classes : **94,34 %** (50/53) ;
-  - méthodes : **98,45 %** (317/322) ;
-  - lignes : **98,50 %** (1113/1130).
+  - classes : **92,73 %** (51/55) ;
+  - méthodes : **97,92 %** (330/337) ;
+  - lignes : **98,39 %** (1282/1303).
 
 Mettre à jour ces chiffres lorsque la suite ou le périmètre de couverture change.
 
@@ -126,6 +126,7 @@ La suite couvre notamment :
 - erreurs de formulaires et plusieurs types de formulaires ;
 - cache de sérialisation et normalizers de médias ;
 - namers et streaming de fichiers ;
+- téléchargements HTTPS avec protection SSRF, limites de taille/MIME, timeouts et nettoyage des fichiers temporaires ;
 - exceptions API et listeners JWT/Doctrine ;
 - persistance et rechargement Doctrine avec de vrais mappings d'attributs ;
 - upload Vich sur le filesystem, injection de `FileManager` et sérialisation du média ;
