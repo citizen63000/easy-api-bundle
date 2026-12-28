@@ -8,7 +8,6 @@ use Nelmio\ApiDocBundle\Attribute\Model;
 use OpenApi\Attributes as OA;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 
 #[Route('/user', name: 'api_user')]
 class UserManagementController extends AbstractApiController
@@ -27,6 +26,6 @@ class UserManagementController extends AbstractApiController
     #[OA\Response(response: 405, description: 'Method not allowed')]
     public function getMe(): Response
     {
-        return $this->renderEntityResponse($this->getUser(), static::serializationGroups, [AbstractNormalizer::ATTRIBUTES => static::serializationAttributes]);
+        return $this->renderEntityResponse($this->getUser(), static::serializationGroups, static::serializationAttributes);
     }
 }

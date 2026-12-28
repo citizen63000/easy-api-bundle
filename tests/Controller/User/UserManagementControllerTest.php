@@ -11,6 +11,11 @@ use OpenApi\Attributes\Response as ResponseAttribute;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Serializer\Encoder\JsonEncoder;
+use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
+use Symfony\Component\Serializer\Normalizer\DateTimeNormalizer;
+use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
+use Symfony\Component\Serializer\Serializer;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 
@@ -50,14 +55,29 @@ class UserManagementControllerTest extends TestCase
     {
         $user = new TestUser();
         $user->setId(7);
+        $user->setUsername('john');
+        $user->setEmail('john@example.com');
+        $user->setCreatedAt(new \DateTimeImmutable('2024-01-01T00:00:00+00:00'));
+        $user->setUpdatedAt(new \DateTimeImmutable('2024-01-02T00:00:00+00:00'));
         $token = $this->createMock(TokenInterface::class);
         $token->method('getUser')->willReturn($user);
         $tokenStorage = $this->createMock(TokenStorageInterface::class);
         $tokenStorage->method('getToken')->willReturn($token);
+        $serializer = new Serializer(
+            [new DateTimeNormalizer(), new ObjectNormalizer()],
+            [new JsonEncoder()]
+        );
         $entitySerializer = $this->createMock(EntitySerializer::class);
         $entitySerializer->expects(self::once())
             ->method('serializeEntity')
-            ->willReturn('{"id":7}');
+            ->with(
+                self::identicalTo($user),
+                [AbstractNormalizer::ATTRIBUTES => UserManagementController::serializationAttributes],
+                JsonEncoder::FORMAT,
+                false,
+                false
+            )
+            ->willReturnCallback(static fn (object $entity, array $context, string $format): string => $serializer->serialize($entity, $format, $context));
         $container = $this->createMock(ContainerInterface::class);
         $container->method('has')->with('security.token_storage')->willReturn(true);
         $container->method('get')->willReturnCallback(static fn (string $id): mixed => match ($id) {
@@ -70,6 +90,11 @@ class UserManagementControllerTest extends TestCase
         $response = $controller->getMe();
 
         self::assertSame(200, $response->getStatusCode());
-        self::assertSame('{"id":7}', $response->getContent());
+        $data = json_decode($response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        self::assertSame(7, $data['id']);
+        self::assertSame('john', $data['username']);
+        self::assertSame('john@example.com', $data['email']);
+        self::assertEqualsCanonicalizing(UserManagementController::serializationAttributes, array_keys($data));
+        self::assertArrayNotHasKey('attributes', $data);
     }
 }

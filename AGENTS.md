@@ -35,7 +35,7 @@ Le répertoire du projet est monté dans `/app` et le `working_dir` du service `
 
 ### État mesuré
 
-- **54 fichiers de test**, **354 tests**, **1253 assertions**, aucun test skippé.
+- **54 fichiers de test**, **354 tests**, **1257 assertions**, aucun test skippé.
 - **75 fichiers PHP** dans `tests/` (tests et fixtures, hors `tests/Functional/var/`) passent `php -l`.
 - Dernier rapport `--coverage-text` avec la configuration actuelle :
   - classes : **92,73 %** (51/55) ;
@@ -155,7 +155,6 @@ Ces points sont documentés pour éviter de les confondre avec des comportements
 
 - La valeur par défaut `traits.crud_list` référence `CrudListControllerTrait`, absent du projet ; le trait présent est `CrudFilteredListControllerTrait`.
 - Des défauts métier existants n'ont pas été corrigés lors de la mise en place des tests, notamment le paramètre de répertoire ignoré dans `MediaUploaderDirectoryNamer` et l'appel à `ListFilter::countResults()` avec un argument supplémentaire.
-- `UserManagementController::getMe()` imbrique le contexte `attributes` dans la sérialisation ; ce défaut doit être corrigé séparément avec un test de régression.
 
 Toute correction de ces défauts doit faire l'objet d'un changement distinct avec ses tests de régression.
 
