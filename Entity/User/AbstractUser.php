@@ -29,7 +29,7 @@ abstract class AbstractUser extends AbstractBaseUniqueEntity implements UserInte
     protected bool $enabled = false;
 
     #[OA\Property(type: 'array', items: new OA\Items(type: 'string'))]
-    #[ORM\Column(type: 'json')]
+    #[ORM\Column(type: 'json', options: ['default' => '[]'])]
     protected array $roles = [];
 
     /**
