@@ -358,9 +358,13 @@ class AbstractApiControllerCrudTest extends TestCase
         self::assertSame(['create', 'update'], $names);
     }
 
-    public function testGetDoctrineReturnsNullWhenContainerFails(): void
+    public function testGetDoctrineRejectsMissingDoctrineBundle(): void
     {
-        self::assertNull($this->createController([])->doctrine());
+        $controller = $this->createController([]);
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('The DoctrineBundle is not registered in your application. Try running "composer require symfony/orm-pack".');
+        $controller->doctrine();
     }
 
     public function testRoleChecksAllowGrantedRolesAndDenyOthers(): void

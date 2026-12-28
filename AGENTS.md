@@ -35,12 +35,12 @@ Le répertoire du projet est monté dans `/app` et le `working_dir` du service `
 
 ### État mesuré
 
-- **55 fichiers de test**, **361 tests**, **1280 assertions**, aucun test skippé.
+- **55 fichiers de test**, **365 tests**, **1294 assertions**, aucun test skippé.
 - **76 fichiers PHP** dans `tests/` (tests et fixtures, hors `tests/Functional/var/`) passent `php -l`.
 - Dernier rapport `--coverage-text` avec la configuration actuelle :
   - classes : **92,73 %** (51/55) ;
-  - méthodes : **97,92 %** (330/337) ;
-  - lignes : **98,40 %** (1291/1312).
+  - méthodes : **97,90 %** (327/334) ;
+  - lignes : **98,39 %** (1284/1305).
 
 Mettre à jour ces chiffres lorsque la suite ou le périmètre de couverture change.
 

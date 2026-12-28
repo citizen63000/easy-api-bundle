@@ -2,10 +2,11 @@
 
 namespace EasyApiBundle\Services;
 
-use Doctrine\Bundle\DoctrineBundle\Registry;
 use Doctrine\Persistence\ManagerRegistry;
 use EasyApiBundle\Entity\User\AbstractUser;
 use EasyApiCore\Util\CoreUtilsTrait;
+use EasyApiCore\Util\DoctrineTrait;
+use EasyApiCore\Util\ParameterTrait;
 use Psr\Cache\CacheItemPoolInterface;
 use Psr\Container\ContainerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -25,6 +26,8 @@ use Twig\Environment;
 abstract class AbstractService implements ServiceSubscriberInterface
 {
     use CoreUtilsTrait;
+    use DoctrineTrait;
+    use ParameterTrait;
 
     /**
      * @var ContainerInterface Service locator
@@ -69,34 +72,11 @@ abstract class AbstractService implements ServiceSubscriberInterface
     }
 
     /**
-     * Shortcut to return the Doctrine Registry service.
-     *
-     * @return Registry|null
-     */
-    protected function getDoctrine(): ?Registry
-    {
-        try {
-            return $this->container->get('doctrine');
-        } catch (\Exception $e) {
-            return null;
-        }
-    }
-
-    /**
      * @return AbstractUser|null
      */
     protected function getUser(): ?AbstractUser
     {
         return $this->user;
-    }
-
-    /**
-     * @param $name
-     * @return array|bool|float|int|string|null
-     */
-    public function getParameter($name): float|array|bool|int|string|null
-    {
-        return $this->container->get('parameter_bag')->get($name);
     }
 
     /**

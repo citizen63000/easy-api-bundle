@@ -4,7 +4,6 @@ namespace EasyApiBundle\Controller;
 
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
-use Doctrine\Persistence\ManagerRegistry;
 use EasyApiBundle\Entity\AbstractBaseEntity;
 use EasyApiBundle\Entity\MediaUploader\AbstractMedia;
 use EasyApiBundle\Exception\ApiProblemException;
@@ -17,12 +16,13 @@ use EasyApiBundle\Services\ListFilter;
 use EasyApiBundle\Services\MediaUploader\FileManager;
 use EasyApiBundle\Util\ApiProblem;
 use EasyApiCore\Util\CoreUtilsTrait;
+use EasyApiCore\Util\DoctrineTrait;
 use EasyApiCore\Util\Forms\FormSerializer;
 use EasyApiCore\Util\Forms\SerializedForm;
 use FOS\RestBundle\Controller\AbstractFOSRestController;
 use Psr\Container\ContainerExceptionInterface;
+use Psr\Container\ContainerInterface;
 use Psr\Container\NotFoundExceptionInterface;
-use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\Form\Form;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -35,6 +35,7 @@ use Symfony\Component\Serializer\SerializerInterface;
 abstract class AbstractApiController extends AbstractFOSRestController
 {
     use CoreUtilsTrait;
+    use DoctrineTrait;
 
     public const ?string entityClass = null;
 
@@ -76,15 +77,6 @@ abstract class AbstractApiController extends AbstractFOSRestController
     protected function getContainer(): ContainerInterface
     {
         return $this->container;
-    }
-
-    protected function getDoctrine(): ?ManagerRegistry
-    {
-        try {
-            return $this->container->get('doctrine');
-        } catch (\Exception|NotFoundExceptionInterface|ContainerExceptionInterface $e) {
-            return null;
-        }
     }
 
     protected function getEntityOfRequest(Request $request): ?object

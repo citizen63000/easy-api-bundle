@@ -3,6 +3,7 @@
 namespace EasyApiBundle\Tests\Services;
 
 use Doctrine\Bundle\DoctrineBundle\Registry;
+use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\Persistence\ObjectManager;
 use Doctrine\Persistence\ObjectRepository;
 use EasyApiBundle\Entity\User\AbstractUser;
@@ -109,9 +110,40 @@ class AbstractServiceTest extends TestCase
         self::assertArrayHasKey('parameter_bag', TestableService::getSubscribedServices());
     }
 
-    public function testGetDoctrineReturnsNullOnFailure(): void
+    public function testGetParameterRejectsMissingParameterBag(): void
     {
-        self::assertNull((new TestableService($this->createLocator([])))->doctrine());
+        $service = new TestableService($this->createLocator([]));
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('A Symfony container or a PSR-11 locator providing the "parameter_bag" service is required to retrieve parameters.');
+        $service->getParameter('parameter');
+    }
+
+    public function testGetParameterRejectsInvalidParameterBag(): void
+    {
+        $service = new TestableService($this->createLocator(['parameter_bag' => new \stdClass()]));
+
+        $this->expectException(\UnexpectedValueException::class);
+        $this->expectExceptionMessage(\sprintf('The "parameter_bag" service must implement "%s".', ContainerBagInterface::class));
+        $service->getParameter('parameter');
+    }
+
+    public function testGetDoctrineRejectsMissingDoctrineBundle(): void
+    {
+        $service = new TestableService($this->createLocator([]));
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('The DoctrineBundle is not registered in your application. Try running "composer require symfony/orm-pack".');
+        $service->doctrine();
+    }
+
+    public function testGetDoctrineRejectsInvalidService(): void
+    {
+        $service = new TestableService($this->createLocator(['doctrine' => new \stdClass()]));
+
+        $this->expectException(\UnexpectedValueException::class);
+        $this->expectExceptionMessage(\sprintf('The "doctrine" service must implement "%s".', ManagerRegistry::class));
+        $service->doctrine();
     }
 
     public function testDoctrinePersistenceAndUserClassUtilities(): void
@@ -215,7 +247,7 @@ class TestableService extends AbstractService
         return $this->getContainer();
     }
 
-    public function doctrine(): ?Registry
+    public function doctrine(): ?ManagerRegistry
     {
         return $this->getDoctrine();
     }

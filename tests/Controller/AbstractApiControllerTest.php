@@ -8,7 +8,7 @@ use EasyApiBundle\Controller\AbstractApiController;
 use EasyApiBundle\Services\EntitySerializer;
 use EasyApiBundle\Tests\Fixtures\Entity\TestEntity;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\DependencyInjection\ContainerInterface;
+use Psr\Container\ContainerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -18,7 +18,7 @@ use Symfony\Component\Serializer\SerializerInterface;
 
 class AbstractApiControllerTest extends TestCase
 {
-    public function testGetContainerUsesSymfonyDependencyInjectionContract(): void
+    public function testGetContainerUsesPsr11Contract(): void
     {
         $container = $this->createMock(ContainerInterface::class);
         $controller = new TestableApiController();
@@ -117,6 +117,7 @@ class AbstractApiControllerTest extends TestCase
             ->with(TestEntity::class)
             ->willReturn($repository);
         $container = $this->createMock(ContainerInterface::class);
+        $container->expects(self::once())->method('has')->with('doctrine')->willReturn(true);
         $container->expects(self::once())->method('get')->with('doctrine')->willReturn($registry);
         $controller = new TestableApiController();
         $controller->setContainer($container);
@@ -132,6 +133,7 @@ class AbstractApiControllerTest extends TestCase
         $registry = $this->createMock(ManagerRegistry::class);
         $registry->method('getRepository')->willReturn($repository);
         $container = $this->createMock(ContainerInterface::class);
+        $container->method('has')->with('doctrine')->willReturn(true);
         $container->method('get')->with('doctrine')->willReturn($registry);
         $controller = new TestableApiController();
         $controller->setContainer($container);
