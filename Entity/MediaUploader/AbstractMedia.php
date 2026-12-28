@@ -203,36 +203,36 @@ abstract class AbstractMedia extends AbstractBaseUniqueEntity implements FileMan
 
     public static function isImage(): ?bool
     {
-        return self::$isImage;
+        return static::$isImage;
     }
 
     public static function getMinWidth(): ?int
     {
-        return self::$minWidth;
+        return static::$minWidth;
     }
 
     public static function getMinHeight(): ?int
     {
-        return self::$minHeight;
+        return static::$minHeight;
     }
 
     public static function getMaxWidth(): ?int
     {
-        return self::$maxWidth;
+        return static::$maxWidth;
     }
 
     public static function getMaxHeight(): ?int
     {
-        return self::$maxHeight;
+        return static::$maxHeight;
     }
 
     public static function getMinRatio(): ?int
     {
-        return self::$minRatio;
+        return static::$minRatio;
     }
 
     public static function getMaxRatio(): ?int
     {
-        return self::$maxRatio;
+        return static::$maxRatio;
     }
 }

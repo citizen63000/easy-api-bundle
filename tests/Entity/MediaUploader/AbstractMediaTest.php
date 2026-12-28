@@ -100,6 +100,17 @@ final class AbstractMediaTest extends TestCase
         }
     }
 
+    public function testStaticConfigurationAccessorsUseLateStaticBinding(): void
+    {
+        self::assertTrue(OverriddenStaticMedia::isImage());
+        self::assertSame(100, OverriddenStaticMedia::getMinWidth());
+        self::assertSame(200, OverriddenStaticMedia::getMinHeight());
+        self::assertSame(300, OverriddenStaticMedia::getMaxWidth());
+        self::assertSame(400, OverriddenStaticMedia::getMaxHeight());
+        self::assertSame(1, OverriddenStaticMedia::getMinRatio());
+        self::assertSame(2, OverriddenStaticMedia::getMaxRatio());
+    }
+
     public function testClonedFilenameStripsOrignamePrefixThroughLocalWrapper(): void
     {
         $media = new MediaFilenameProxy();
@@ -180,4 +191,21 @@ final class CustomNamerMediaFilenameProxy extends MediaFilenameProxy
 
 final class ConfigurableMedia extends AbstractMedia
 {
+}
+
+final class OverriddenStaticMedia extends AbstractMedia
+{
+    public static bool $isImage = true;
+
+    public static ?int $minWidth = 100;
+
+    public static ?int $minHeight = 200;
+
+    public static ?int $maxWidth = 300;
+
+    public static ?int $maxHeight = 400;
+
+    public static ?int $minRatio = 1;
+
+    public static ?int $maxRatio = 2;
 }
