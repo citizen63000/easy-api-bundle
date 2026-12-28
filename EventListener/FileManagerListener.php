@@ -2,6 +2,7 @@
 
 namespace EasyApiBundle\EventListener;
 
+use EasyApiBundle\Entity\MediaUploader\FileManagerAwareInterface;
 use EasyApiBundle\Services\MediaUploader\FileManager;
 use Doctrine\ORM\Event\LifecycleEventArgs;
 
@@ -21,11 +22,10 @@ class FileManagerListener
     /**
      * @param LifecycleEventArgs $args
      */
-    public function postLoad(LifecycleEventArgs $args)
+    public function postLoad(LifecycleEventArgs $args): void
     {
         $entity = $args->getObject();
-        // @todo compare instance instead of method exists
-        if (method_exists($entity, 'setFileManager')) {
+        if ($entity instanceof FileManagerAwareInterface) {
             $entity->setFileManager($this->fileManager);
         }
     }

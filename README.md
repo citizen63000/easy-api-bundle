@@ -115,6 +115,7 @@ api_my_entity:
 - `EasyApiBundle\Entity\MagicGettersSettersTrait`: magic getters/setters.
 - `EasyApiBundle\Entity\User\AbstractUser` (`ROLE_USER`, `ROLE_ADMIN`, `ROLE_SUPER_ADMIN`, `isAdmin()`, `isSuperAdmin()`) and `AbstractConnectionHistory` for user tracking.
 - `EasyApiBundle\Entity\MediaUploader\AbstractMedia` / `AbstractPublicMedia` / `AbstractPrivateMedia` (+ `MediaContainerInterface`) for file upload fields (with VichUploaderBundle), handled by `Services\MediaUploader\FileManager` and the `EventListener\FileManagerListener`.
+- `EasyApiBundle\Entity\MediaUploader\FileManagerAwareInterface`: implemented by `AbstractMedia` and available to custom entities that must receive the `FileManager` during Doctrine `postLoad`.
 
 Entities use Symfony serialization groups (`#[Groups([...])]`).
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace EasyApiBundle\Tests\Entity\MediaUploader;
 
 use EasyApiBundle\Entity\MediaUploader\AbstractMedia;
+use EasyApiBundle\Entity\MediaUploader\FileManagerAwareInterface;
 use EasyApiBundle\Services\MediaUploader\FileManager;
 use EasyApiBundle\Tests\Fixtures\Media\TestMedia;
 use EasyApiBundle\Tests\Fixtures\Media\TestMediaContainer;
@@ -18,6 +19,7 @@ final class AbstractMediaTest extends TestCase
     {
         $media = new TestMedia();
 
+        self::assertInstanceOf(FileManagerAwareInterface::class, $media);
         self::assertNull($media->getFilename());
         self::assertNull($media->getOriginalFilename());
         self::assertNull($media->getFile());

@@ -14,7 +14,7 @@ use Symfony\Component\Serializer\Annotation\Groups;
 use Vich\UploaderBundle\Naming\OrignameNamer;
 
 #[ORM\MappedSuperclass]
-abstract class AbstractMedia extends AbstractBaseUniqueEntity
+abstract class AbstractMedia extends AbstractBaseUniqueEntity implements FileManagerAwareInterface
 {
     /** Directory namer service to use */
     protected const ?string directoryNamer = null;
