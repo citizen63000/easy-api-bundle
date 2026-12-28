@@ -7,6 +7,7 @@ namespace EasyApiBundle\Tests\Form\Model;
 use EasyApiBundle\Form\Model\FilterModel;
 use EasyApiBundle\Tests\Fixtures\Entity\TestEntity;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\PropertyAccess\PropertyAccess;
 
 final class FilterModelTest extends TestCase
 {
@@ -83,6 +84,34 @@ final class FilterModelTest extends TestCase
         self::assertSame('name:asc', $model->getSort());
         self::assertSame(2, $model->getPage());
         self::assertNull($model->unknownProperty);
+    }
+
+    public function testPropertyAccessorReadsAndWritesGenericFilters(): void
+    {
+        $model = new FilterModel(['name']);
+        $accessor = PropertyAccess::createPropertyAccessor();
+
+        self::assertTrue($accessor->isReadable($model, 'name'));
+        self::assertNull($accessor->getValue($model, 'name'));
+
+        $accessor->setValue($model, 'name', 'Alice');
+        $accessor->setValue($model, 'age__max', 42);
+
+        self::assertSame('Alice', $accessor->getValue($model, 'name'));
+        self::assertSame(42, $model->age__max);
+        self::assertTrue($accessor->isReadable($model, 'custom_field'));
+        self::assertNull($accessor->getValue($model, 'custom_field'));
+    }
+
+    public function testGenericFiltersAreNotDynamicProperties(): void
+    {
+        $model = new FilterModel(['name']);
+        $model->age__max = 42;
+
+        self::assertFalse(property_exists($model, 'name'));
+        self::assertFalse(property_exists($model, 'age__max'));
+        self::assertNull($model->name);
+        self::assertSame(42, $model->age__max);
     }
 
     public function testFirstResultIsZeroOnFirstPage(): void

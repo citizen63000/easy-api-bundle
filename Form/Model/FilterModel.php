@@ -18,33 +18,49 @@ class FilterModel
 
     private ?int $limit = null;
 
+    /** @var array<string, mixed> */
+    private array $filterValues = [];
+
     /**
-     * FilterModel constructor.
-     * @param array $filters
+     * @param string[] $filters
      */
     public function __construct(array $filters = [])
     {
         foreach ($filters as $filter) {
-            $this->$filter = null;
+            $this->__set($filter, null);
         }
     }
 
-    /**
-     * @param string $property
-     * @return null
-     */
-    public function __get(string $property)
+    public function __get(string $property): mixed
     {
-        return $this->$property ?? null;
+        if (array_key_exists($property, $this->filterValues)) {
+            return $this->filterValues[$property];
+        }
+
+        if (property_exists($this, $property)) {
+            return $this->$property ?? null;
+        }
+
+        return null;
+    }
+
+    public function __set(string $property, mixed $value): void
+    {
+        if (property_exists($this, $property)) {
+            $this->$property = $value;
+
+            return;
+        }
+
+        $this->filterValues[$property] = $value;
     }
 
     /**
-     * @param string $property
-     * @param $value
+     * The model accepts any non-empty filter name, including filters with null values.
      */
-    public function __set(string $property, $value): void
+    public function __isset(string $property): bool
     {
-        $this->$property = $value;
+        return '' !== $property;
     }
 
     /**

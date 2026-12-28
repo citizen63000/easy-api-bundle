@@ -126,7 +126,10 @@ abstract class AbstractApiController extends AbstractFOSRestController
         // type & model
         $entityFilterTypeClass = $entityFilterTypeClass ?? static::entityFilterTypeClass;
         $entityFilterModelClass = static::entityFilterModelClass;
-        $entityFilterModel = $entityFilterModel ?? new $entityFilterModelClass();
+        // filters
+        $fields = $fields ?? static::filterFields;
+        $sortFields = $sortFields ?? static::filterSortFields;
+        $entityFilterModel = $entityFilterModel ?? new $entityFilterModelClass($fields);
         $entityFilterModel->setDefaultSort(static::defaultFilterSort);
         // service
         $listFilterService = $listFilterServiceClass ?? static::filterService;
@@ -134,9 +137,6 @@ abstract class AbstractApiController extends AbstractFOSRestController
         $entityClass = $entityClass ?? static::entityClass;
         $serializationGroups = $serializationGroups ?? static::listSerializationGroups;
         $serializationAttributes = $serializationAttributes ?? static::listSerializationAttributes;
-        // filters
-        $fields = $fields ?? static::filterFields;
-        $sortFields = $sortFields ?? static::filterSortFields;
         //form
         $formOptions = ['method' => 'GET', 'entityClass' => $entityClass, 'fields' => $fields, 'sortFields' => $sortFields];
         $form = $this->createForm($entityFilterTypeClass, $entityFilterModel, $formOptions);
