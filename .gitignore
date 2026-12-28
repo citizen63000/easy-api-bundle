@@ -82,3 +82,4 @@
 /.php_cs.cache
 /composer.lock
 /mimes.php
+/.vibe/config.toml
