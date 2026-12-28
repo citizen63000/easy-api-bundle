@@ -6,8 +6,12 @@ use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
 use EasyApiBundle\EasyApiBundle;
 use EasyApiBundle\Tests\Fixtures\Entity\TestUser;
 use EasyApiBundle\Tests\Functional\Controller\ArticleController;
+use EasyApiBundle\Tests\Functional\Controller\MediaController;
 use EasyApiBundle\Tests\Functional\Form\ArticleSearchType;
+use EasyApiBundle\Tests\Functional\Form\ArticleType;
+use EasyApiBundle\Tests\Functional\Form\MediaType;
 use FOS\RestBundle\FOSRestBundle;
+use Lexik\Bundle\JWTAuthenticationBundle\LexikJWTAuthenticationBundle;
 use Symfony\Bundle\MonologBundle\MonologBundle;
 use Nelmio\ApiDocBundle\NelmioApiDocBundle;
 use Psr\Cache\CacheItemPoolInterface;
@@ -28,9 +32,15 @@ final class Kernel extends BaseKernel
 
     public function registerBundles(): iterable
     {
-        return [
+        $bundles = [
             new FrameworkBundle(),
             new SecurityBundle(),
+        ];
+        if ('jwt' === $this->environment) {
+            $bundles[] = new LexikJWTAuthenticationBundle();
+        }
+
+        return array_merge($bundles, [
             new MonologBundle(),
             new DoctrineBundle(),
             new StofDoctrineExtensionsBundle(),
@@ -38,7 +48,7 @@ final class Kernel extends BaseKernel
             new NelmioApiDocBundle(),
             new FOSRestBundle(),
             new EasyApiBundle(),
-        ];
+        ]);
     }
 
     public function getProjectDir(): string
@@ -77,11 +87,44 @@ final class Kernel extends BaseKernel
                 'email_validation_mode' => 'html5',
             ],
         ]);
-        $container->extension('security', [
-            'firewalls' => [
-                'main' => ['security' => false],
-            ],
-        ]);
+        if ('jwt' === $this->environment) {
+            $container->extension('lexik_jwt_authentication', [
+                'secret_key' => '0123456789abcdef0123456789abcdef',
+                'encoder' => ['signature_algorithm' => 'HS256'],
+                'token_ttl' => 3600,
+                'user_id_claim' => 'username',
+            ]);
+            $container->extension('security', [
+                'providers' => [
+                    'functional_users' => [
+                        'memory' => [
+                            'users' => [
+                                'user' => ['password' => 'unused', 'roles' => ['ROLE_USER']],
+                                'admin' => ['password' => 'unused', 'roles' => ['ROLE_ADMIN']],
+                            ],
+                        ],
+                    ],
+                ],
+                'firewalls' => [
+                    'main' => [
+                        'pattern' => '^/api',
+                        'stateless' => true,
+                        'jwt' => ['provider' => 'functional_users'],
+                        'entry_point' => 'jwt',
+                    ],
+                ],
+                'access_control' => [
+                    ['path' => '^/api/articles/search$', 'roles' => ['ROLE_ADMIN']],
+                    ['path' => '^/api', 'roles' => ['ROLE_USER']],
+                ],
+            ]);
+        } else {
+            $container->extension('security', [
+                'firewalls' => [
+                    'main' => ['security' => false],
+                ],
+            ]);
+        }
         $container->extension('monolog', [
             'handlers' => [
                 'main' => [
@@ -148,7 +191,7 @@ final class Kernel extends BaseKernel
             'view' => ['formats' => ['json' => true, 'xml' => false]],
         ]);
         $container->extension('easy_api', [
-            'authentication' => false,
+            'authentication' => 'jwt' === $this->environment,
             'user_class' => TestUser::class,
         ]);
 
@@ -160,7 +203,18 @@ final class Kernel extends BaseKernel
             ->autowire()
             ->autoconfigure()
             ->tag('controller.service_arguments');
+        $services->set(MediaController::class)
+            ->public()
+            ->autowire()
+            ->autoconfigure()
+            ->tag('controller.service_arguments');
         $services->set(ArticleSearchType::class)
+            ->autowire()
+            ->autoconfigure();
+        $services->set(ArticleType::class)
+            ->autowire()
+            ->autoconfigure();
+        $services->set(MediaType::class)
             ->autowire()
             ->autoconfigure();
     }

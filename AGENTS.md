@@ -35,12 +35,12 @@ Le répertoire du projet est monté dans `/app` et le `working_dir` du service `
 
 ### État mesuré
 
-- **50 fichiers de test**, **240 tests**, **935 assertions**, aucun test skippé.
-- **66 fichiers PHP** dans `tests/` (tests et fixtures, hors `tests/Functional/var/`) passent `php -l`.
+- **53 fichiers de test**, **273 tests**, **1064 assertions**, aucun test skippé.
+- **74 fichiers PHP** dans `tests/` (tests et fixtures, hors `tests/Functional/var/`) passent `php -l`.
 - Dernier rapport `--coverage-text` avec la configuration actuelle :
-  - classes : **84,91 %** (45/53) ;
-  - méthodes : **95,65 %** (308/322) ;
-  - lignes : **96,64 %** (1093/1131).
+  - classes : **94,34 %** (50/53) ;
+  - méthodes : **98,45 %** (317/322) ;
+  - lignes : **98,50 %** (1113/1130).
 
 Mettre à jour ces chiffres lorsque la suite ou le périmètre de couverture change.
 
@@ -87,7 +87,7 @@ La configuration utilise `processUncoveredFiles=true`. Le wrapper sans comportem
 
 `phpunit.xml.dist` définit `SYMFONY_DEPRECATIONS_HELPER=strict` par défaut. Les paramètres nullable doivent être déclarés explicitement, par exemple `?int $page = null`. Le lint complet, PHPUnit et la couverture passent sans dépréciation PHP 8.4 ; toute nouvelle notice fait échouer la validation. La variable d'environnement peut être remplacée temporairement pour diagnostiquer des dépendances.
 
-En développement, `symfony/property-info` et `symfony/var-exporter` sont alignés sur Symfony 6.4 dans `require-dev` pour rester compatibles avec Doctrine ORM 2 et ce mode strict.
+En développement, `symfony/property-info` et `symfony/var-exporter` sont alignés sur Symfony 6.4 dans `require-dev` pour rester compatibles avec Doctrine ORM 2 et ce mode strict. `symfony/security-core` et `symfony/security-http` sont également alignés sur 6.4.53 pour exécuter les scénarios firewall sans dépréciations avec SecurityBundle 6.4 et Lexik 3.2.
 
 ## Écrire et faire évoluer les tests
 
@@ -129,9 +129,12 @@ La suite couvre notamment :
 - exceptions API et listeners JWT/Doctrine ;
 - persistance et rechargement Doctrine avec de vrais mappings d'attributs ;
 - upload Vich sur le filesystem, injection de `FileManager` et sérialisation du média ;
-- route CRUD via le kernel HTTP et documentation Nelmio avec les paramètres de formulaire.
+- routes CRUD authentifiées et documentation Nelmio avec les paramètres de formulaire ;
+- firewall/JWT avec un vrai kernel : jeton valide, absent, invalide, expiré et refus de rôle ;
+- workflows HTTP complets CRUD Article et upload base64/téléchargement/suppression Vich ;
+- branches d’erreur du contrôleur, des filtres, du streaming et des namers.
 
-Les scénarios de firewall/JWT et les parcours métier complets restent à construire dans une application hôte ou avec le package `easy-api-tests`.
+Les tests de régression liés aux défauts fonctionnels documentés restent à ajouter avec leurs corrections séparées.
 
 ## Conventions du bundle
 

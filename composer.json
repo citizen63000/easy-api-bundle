@@ -46,6 +46,8 @@
     "friendsofphp/php-cs-fixer": "@stable",
     "guzzlehttp/psr7": "^2.6",
     "php-http/guzzle7-adapter": "^v1.0",
+    "symfony/security-core": "^6.4.53",
+    "symfony/security-http": "^6.4.53",
     "symfony/property-info": "^6.4.43",
     "symfony/var-exporter": "^6.4.20",
     "symfony/phpunit-bridge": "^6.4",

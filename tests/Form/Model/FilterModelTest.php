@@ -58,4 +58,52 @@ final class FilterModelTest extends TestCase
         $model->setSort(null);
         self::assertNull($model->getSort());
     }
+
+    public function testConstructorResetsDeclaredSortAndPageFilters(): void
+    {
+        $model = new FilterModel();
+        $model->setSort('name:asc');
+        $model->setPage(4);
+
+        $model->__construct(['sort', 'page']);
+
+        self::assertNull($model->getSort());
+        self::assertNull($model->getPage());
+    }
+
+    public function testMagicAccessorsHandleDeclaredAndUnknownProperties(): void
+    {
+        $model = new FilterModel();
+
+        $model->sort = 'name:asc';
+        $model->page = 2;
+
+        self::assertSame('name:asc', $model->sort);
+        self::assertSame(2, $model->page);
+        self::assertSame('name:asc', $model->getSort());
+        self::assertSame(2, $model->getPage());
+        self::assertNull($model->unknownProperty);
+    }
+
+    public function testFirstResultIsZeroOnFirstPage(): void
+    {
+        $model = new FilterModel();
+        $model->setPage(1);
+        $model->setLimit(25);
+
+        self::assertSame(0, $model->getFirstResult());
+    }
+
+    public function testNullPageAndLimitDoNotOverwriteConfiguredValues(): void
+    {
+        $model = new FilterModel();
+        $model->setPage(2);
+        $model->setLimit(25);
+
+        $model->setPage(null);
+        $model->setLimit(null);
+
+        self::assertSame(2, $model->getPage());
+        self::assertSame(25, $model->getLimit());
+    }
 }

@@ -9,6 +9,8 @@ use EasyApiBundle\Entity\MediaUploader\AbstractPublicMedia;
 #[ORM\Table(name: 'functional_media')]
 class Media extends AbstractPublicMedia
 {
+    public static array $mimeTypes = ['text/plain'];
+
     public function __construct()
     {
         parent::__construct();

@@ -36,6 +36,6 @@
 
 ## Tests restant à ajouter
 
-- [ ] **Couvrir les scénarios firewall/JWT avec un vrai kernel** : le kernel fonctionnel actuel désactive le firewall et ne vérifie pas les parcours d’authentification, de jeton invalide/expiré et de refus d’accès.
-- [ ] **Ajouter des parcours métier complets dans une application hôte ou `easy-api-tests`** : les tests actuels couvrent les composants et quelques routes, mais pas les enchaînements CRUD/authentification/upload de bout en bout.
-- [ ] **Compléter la couverture des méthodes encore partiellement testées** : notamment `AbstractApiController`, `AbstractMedia`, `FilterModel`, `AbstractService`, `FileManager` et les deux namers de médias, en priorité sur les branches d’erreur.
+- [x] **Couvrir les scénarios firewall/JWT avec un vrai kernel** : un environnement fonctionnel dédié vérifie l’authentification par jeton valide, les jetons absent/invalide/expiré et le refus d’accès par rôle, avec les réponses HTTP et codes d’erreur associés.
+- [x] **Ajouter des parcours métier complets dans une application hôte ou `easy-api-tests`** : le kernel fonctionnel couvre désormais des parcours authentifiés CRUD Article et upload base64/téléchargement/suppression Vich, avec validation des formulaires, de la base SQLite et du filesystem.
+- [ ] **Compléter la couverture des méthodes encore partiellement testées** : les branches saines prioritaires sont couvertes, avec 100 % de lignes pour `AbstractApiController`, `AbstractMedia`, `FilterModel`, `AbstractService` et `FileManager`. Restent les tests de régression des défauts listés plus haut — surcharge statique d’`AbstractMedia`, répertoire configuré et namers défectueux, erreurs et durcissement de `createFromWebUrl()` — à ajouter avec leurs corrections séparées.

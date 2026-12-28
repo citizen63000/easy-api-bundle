@@ -30,6 +30,28 @@ class AbstractServiceTest extends TestCase
         self::assertNull((new TestableService($container))->user());
     }
 
+    public function testConstructorLeavesUserNullWhenTokenStorageHasNoToken(): void
+    {
+        $tokenStorage = $this->createMock(TokenStorageInterface::class);
+        $tokenStorage->expects(self::once())->method('getToken')->willReturn(null);
+
+        $service = new TestableService($this->createMock(ContainerInterface::class), $tokenStorage);
+
+        self::assertNull($service->user());
+    }
+
+    public function testGetForwardsInvalidBehavior(): void
+    {
+        $container = $this->createMock(ContainerInterface::class);
+        $container->expects(self::once())
+            ->method('get')
+            ->with('optional_service', ContainerInterface::NULL_ON_INVALID_REFERENCE)
+            ->willReturn(null);
+        $service = new TestableService($container);
+
+        self::assertNull($service->getService('optional_service', ContainerInterface::NULL_ON_INVALID_REFERENCE));
+    }
+
     public function testContainerAccessorsAndFormCreation(): void
     {
         $serviceObject = new \stdClass();
@@ -63,6 +85,29 @@ class AbstractServiceTest extends TestCase
         self::assertNull((new TestableService($container))->doctrine());
     }
 
+    public function testRenderPrefersTemplatingAndCreatesANewResponse(): void
+    {
+        $templating = $this->createMock(TemplatingEngine::class);
+        $templating->expects(self::once())
+            ->method('render')
+            ->with('view', ['name' => 'value'])
+            ->willReturn('templating content');
+        $twig = $this->createMock(Environment::class);
+        $twig->expects(self::never())->method('render');
+        $container = $this->createMock(ContainerInterface::class);
+        $container->method('has')->willReturnCallback(
+            static fn (string $id): bool => in_array($id, ['templating', 'twig'], true)
+        );
+        $container->expects(self::once())->method('get')->with('templating')->willReturn($templating);
+        $service = new TestableService($container);
+
+        $response = $service->renderView('view', ['name' => 'value']);
+
+        self::assertInstanceOf(Response::class, $response);
+        self::assertSame('templating content', $response->getContent());
+        self::assertSame(200, $response->getStatusCode());
+    }
+
     public function testRenderUsesTwigAndRejectsMissingEngine(): void
     {
         $twig = $this->createMock(Environment::class);
@@ -83,11 +128,18 @@ class AbstractServiceTest extends TestCase
     }
 }
 
+interface TemplatingEngine
+{
+    public function render(string $view, array $parameters = []): string;
+}
+
 class TestableService extends AbstractService
 {
-    public function getService(string $id): ?object
-    {
-        return $this->get($id);
+    public function getService(
+        string $id,
+        int $invalidBehavior = ContainerInterface::EXCEPTION_ON_INVALID_REFERENCE
+    ): ?object {
+        return $this->get($id, $invalidBehavior);
     }
 
     public function container(): ContainerInterface

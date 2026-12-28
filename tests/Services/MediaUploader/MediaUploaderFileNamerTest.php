@@ -50,6 +50,29 @@ class MediaUploaderFileNamerTest extends TestCase
         self::assertSame('custom-name.txt', $result);
     }
 
+    public function testNamePropagatesCustomNamerException(): void
+    {
+        $media = new CustomFileNamerMedia();
+        $mapping = new PropertyMapping('file', 'filename');
+        $customNamer = $this->createMock(NamerInterface::class);
+        $customNamer->expects(self::once())
+            ->method('name')
+            ->with($media, $mapping)
+            ->willThrowException(new \RuntimeException('Custom file namer failed'));
+        $container = $this->createMock(ContainerInterface::class);
+        $container->expects(self::once())
+            ->method('get')
+            ->with('app.media_file_namer')
+            ->willReturn($customNamer);
+        $slugger = $this->createMock(SluggerInterface::class);
+        $slugger->expects(self::never())->method('slug');
+        $namer = new MediaUploaderFileNamer($container, $slugger);
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Custom file namer failed');
+        $namer->name($media, $mapping);
+    }
+
     public function testNameUsesRealVichPropertyNamerWithGeneratedFileName(): void
     {
         $media = new PropertyNamerMedia();

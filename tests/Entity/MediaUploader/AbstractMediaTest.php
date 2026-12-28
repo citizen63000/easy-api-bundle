@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace EasyApiBundle\Tests\Entity\MediaUploader;
 
 use EasyApiBundle\Entity\MediaUploader\AbstractMedia;
+use EasyApiBundle\Services\MediaUploader\FileManager;
 use EasyApiBundle\Tests\Fixtures\Media\TestMedia;
 use EasyApiBundle\Tests\Fixtures\Media\TestMediaContainer;
 use PHPUnit\Framework\TestCase;
@@ -134,6 +135,31 @@ final class AbstractMediaTest extends TestCase
         self::assertSame('report.pdf', $clone->getOriginalFilename());
         self::assertNull($media->getOriginalFilename());
         self::assertNotSame($originalUuid, $clone->getUuid());
+    }
+
+    public function testGenerateFileNameProvidesDefaultValue(): void
+    {
+        $media = new TestMedia();
+
+        self::assertSame('you_must_implement_generateFileName_method', $media->generateFileName());
+    }
+
+    public function testCloneWithFileManagerLeavesFileNullWhenSourceIsMissing(): void
+    {
+        $missingPath = __DIR__.'/missing-media-source.pdf';
+        self::assertFileDoesNotExist($missingPath);
+        $fileManager = $this->createMock(FileManager::class);
+        $fileManager->expects(self::once())
+            ->method('getFileSystemPath')
+            ->with(self::isInstanceOf(MediaFilenameProxy::class))
+            ->willReturn($missingPath);
+        $media = new MediaFilenameProxy();
+        $media->setFilename('64b2f9_report.pdf');
+        $media->setFileManager($fileManager);
+
+        $clone = clone $media;
+
+        self::assertNull($clone->getFile());
     }
 }
 

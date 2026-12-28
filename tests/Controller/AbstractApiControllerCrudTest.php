@@ -3,6 +3,8 @@
 namespace EasyApiBundle\Tests\Controller;
 
 use Doctrine\Bundle\DoctrineBundle\Registry;
+use Doctrine\ORM\NonUniqueResultException;
+use Doctrine\ORM\NoResultException;
 use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\Persistence\ObjectManager;
 use Doctrine\Persistence\ObjectRepository;
@@ -205,6 +207,115 @@ class AbstractApiControllerCrudTest extends TestCase
         $response = $controller->cloneEntity($entity);
         self::assertSame(201, $response->getStatusCode());
         self::assertSame('{"clone":true}', $response->getContent());
+    }
+
+    /**
+     * @dataProvider filterExceptionProvider
+     */
+    public function testFilteredListReturnsEmptyResultWhenFilterThrows(\Throwable $exception): void
+    {
+        $form = $this->createMock(FormInterface::class);
+        $form->expects(self::once())->method('submit')->with([]);
+        $form->method('isValid')->willReturn(true);
+        $formFactory = $this->createMock(FormFactoryInterface::class);
+        $formFactory->method('create')->willReturn($form);
+        $filter = new class ($exception) {
+            public function __construct(private \Throwable $exception)
+            {
+            }
+
+            public function filter(FormInterface $form, string $entityClass): FilterResult
+            {
+                throw $this->exception;
+            }
+        };
+        $serializer = $this->createMock(SerializerInterface::class);
+        $serializer->expects(self::once())
+            ->method('serialize')
+            ->with([], 'json', [AbstractNormalizer::GROUPS => ['list']])
+            ->willReturn('[]');
+        $controller = $this->createController([
+            'form.factory' => $formFactory,
+            FakeListFilter::class => $filter,
+            'serializer' => $serializer,
+        ]);
+
+        $response = $controller->filteredList(new Request());
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertSame('[]', $response->getContent());
+        self::assertSame('0', $response->headers->get('X-Total-Results'));
+    }
+
+    public static function filterExceptionProvider(): array
+    {
+        return [
+            [new NoResultException()],
+            [new NonUniqueResultException()],
+        ];
+    }
+
+    public function testInvalidUpdateDoesNotPersistOrUseCache(): void
+    {
+        $entity = new TestEntity();
+        $form = $this->createMock(Form::class);
+        $form->expects(self::once())->method('submit')->with([], false);
+        $form->method('isValid')->willReturn(false);
+        $formFactory = $this->createMock(FormFactoryInterface::class);
+        $formFactory->method('create')->willReturn($form);
+        $errorsSerializer = $this->createMock(FormErrorsSerializer::class);
+        $errorsSerializer->expects(self::once())
+            ->method('serializeFormErrors')
+            ->with($form, true, true)
+            ->willReturn(['invalid']);
+        $registry = $this->createMock(Registry::class);
+        $registry->expects(self::never())->method('getManager');
+        $entitySerializer = $this->createMock(EntitySerializer::class);
+        $entitySerializer->expects(self::never())->method('clearCache');
+        $entitySerializer->expects(self::never())->method('serializeEntity');
+        $controller = $this->createController([
+            'form.factory' => $formFactory,
+            'doctrine' => $registry,
+            EntitySerializer::class => $entitySerializer,
+            FormErrorsSerializer::class => $errorsSerializer,
+        ]);
+
+        try {
+            $controller->updateEntity($entity, new Request());
+            self::fail('An ApiProblemException was expected.');
+        } catch (ApiProblemException $exception) {
+            self::assertSame(Response::HTTP_UNPROCESSABLE_ENTITY, $exception->getStatusCode());
+            self::assertSame(['core.error.invalid'], $exception->getApiProblem()->getErrors());
+        }
+    }
+
+    /**
+     * @dataProvider deniedRoleCheckProvider
+     */
+    public function testRoleChecksDenyAccess(string $method): void
+    {
+        $checker = $this->createMock(AuthorizationCheckerInterface::class);
+        $checker->expects(self::once())
+            ->method('isGranted')
+            ->with('ROLE_DENIED')
+            ->willReturn(false);
+        $controller = $this->createController(['security.authorization_checker' => $checker]);
+        CrudTestableApiController::setRole('ROLE_DENIED');
+
+        $this->expectException(AccessDeniedException::class);
+        $controller->$method();
+    }
+
+    public static function deniedRoleCheckProvider(): array
+    {
+        return [
+            ['checkCreate'],
+            ['checkUpdate'],
+            ['checkDelete'],
+            ['checkList'],
+            ['checkClone'],
+            ['checkDownload'],
+        ];
     }
 
     public function testDownloadMediaStreamsFile(): void

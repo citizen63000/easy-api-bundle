@@ -19,9 +19,14 @@ abstract class FunctionalTestCase extends TestCase
 
     protected EntityManagerInterface $entityManager;
 
+    protected function getKernelEnvironment(): string
+    {
+        return 'functional';
+    }
+
     protected function setUp(): void
     {
-        $this->kernel = new Kernel('functional', true);
+        $this->kernel = new Kernel($this->getKernelEnvironment(), true);
         $this->kernel->boot();
         $this->container = $this->kernel->getContainer()->get('test.service_container');
         $this->entityManager = $this->container->get(EntityManagerInterface::class);
@@ -43,8 +48,8 @@ abstract class FunctionalTestCase extends TestCase
         (new SchemaTool($this->entityManager))->createSchema($metadata);
     }
 
-    protected function handleRequest(string $uri): Response
+    protected function handleRequest(string|Request $request): Response
     {
-        return $this->kernel->handle(Request::create($uri));
+        return $this->kernel->handle(is_string($request) ? Request::create($request) : $request);
     }
 }

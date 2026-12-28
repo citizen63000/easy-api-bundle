@@ -12,7 +12,7 @@ class Article extends AbstractBaseEntity
 {
     #[ORM\Column(length: 255)]
     #[Groups(['article'])]
-    private string $title;
+    private ?string $title;
 
     public function __construct(string $title = '')
     {
@@ -20,12 +20,12 @@ class Article extends AbstractBaseEntity
         $this->title = $title;
     }
 
-    public function getTitle(): string
+    public function getTitle(): ?string
     {
         return $this->title;
     }
 
-    public function setTitle(string $title): void
+    public function setTitle(?string $title): void
     {
         $this->title = $title;
     }
