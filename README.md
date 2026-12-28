@@ -101,11 +101,11 @@ api_my_entity:
 
 ### Filtered list
 
-- `filterFields`: entity fields accepted as filters in the query string of the list endpoint; each field must be mapped in the `*FilterModel` declared via `entityFilterModelClass` (default `EasyApiBundle\Form\Model\FilterModel`).
+- `filterFields`: entity fields accepted as filters in the query string of the list endpoint. The generic `FilterModel` supports them without declared properties, including derived form fields and `null` values.
 - `filterSortFields`: fields allowed for sorting, via the `sort` query parameter in the format `?sort=updatedAt:desc` (several sorts comma-separated, e.g. `?sort=updatedAt:desc,createdAt:asc`). Sort validation is done by `Validator\Filter\SortConstraint`.
 - Pagination via `page` / `limit` query parameters.
 - The query is built by the `filterService` (default `EasyApiBundle\Services\ListFilter`, overridable per controller, returns a `Model\FilterResult`).
-- A controller exposing a filtered list **must** have a dedicated `*FilterModel.php` in the project's `Form/Model/` directory, declared via `entityFilterModelClass`.
+- A dedicated `*FilterModel` is only needed to customize accessors, typing, or business logic. It can be declared via `entityFilterModelClass`; its constructor receives the resolved `filterFields` array. The default generic model is `EasyApiBundle\Form\Model\FilterModel`.
 
 ## Base entities
 
