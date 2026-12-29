@@ -35,12 +35,12 @@ Le répertoire du projet est monté dans `/app` et le `working_dir` du service `
 
 ### État mesuré
 
-- **54 fichiers de test**, **369 tests**, **1312 assertions**, aucun test skippé.
+- **54 fichiers de test**, **370 tests**, **1314 assertions**, aucun test skippé.
 - **75 fichiers PHP** dans `tests/` (tests et fixtures, hors `tests/Functional/var/`) passent `php -l`.
 - Dernier rapport `--coverage-text` avec la configuration actuelle :
-  - classes : **92,59 %** (50/54) ;
-  - méthodes : **97,90 %** (326/333) ;
-  - lignes : **98,39 %** (1280/1301).
+  - classes : **94,44 %** (51/54) ;
+  - méthodes : **98,20 %** (327/333) ;
+  - lignes : **98,54 %** (1282/1301).
 
 Mettre à jour ces chiffres lorsque la suite ou le périmètre de couverture change.
 
@@ -153,7 +153,7 @@ Pour la configuration `easy_api`, les traits CRUD et les paramètres `easy_api.*
 
 Ces points sont documentés pour éviter de les confondre avec des comportements validés :
 
-- Des défauts métier existants n'ont pas été corrigés lors de la mise en place des tests, notamment le paramètre de répertoire ignoré dans `MediaUploaderDirectoryNamer` et l'appel à `ListFilter::countResults()` avec un argument supplémentaire.
+- Des défauts métier existants n'ont pas été corrigés lors de la mise en place des tests, notamment l'appel à `ListFilter::countResults()` avec un argument supplémentaire.
 
 Toute correction de ces défauts doit faire l'objet d'un changement distinct avec ses tests de régression.
 

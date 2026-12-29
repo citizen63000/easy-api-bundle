@@ -96,6 +96,34 @@ class MediaUploaderDirectoryNamerTest extends TestCase
         );
     }
 
+    public function testDirectoryNameReturnsEvaluatedConfiguredParameter(): void
+    {
+        $containerId = Uuid::fromString('11111111-1111-4111-8111-111111111111');
+        $mediaId = Uuid::fromString('22222222-2222-4222-8222-222222222222');
+        $containerEntity = new TestMediaContainer();
+        $containerEntity->setUuid($containerId);
+        $media = new TestMedia();
+        $media->setUuid($mediaId);
+        $media->setContainerEntity($containerEntity);
+        $media->setDirectoryName('articles');
+        $media->setDirectoryValue('ignored/%object_id%');
+
+        $container = $this->createMock(ContainerInterface::class);
+        $container->expects(self::never())->method('get');
+        $container->expects(self::once())
+            ->method('getParameter')
+            ->with('media_uploader_directories_articles')
+            ->willReturn('containers/%container_id%/media/%object_id%');
+        $namer = new MediaUploaderDirectoryNamer($container);
+
+        $result = $namer->directoryName($media, $this->createPropertyMapping());
+
+        self::assertSame(
+            'containers/11111111-1111-4111-8111-111111111111/media/22222222-2222-4222-8222-222222222222',
+            $result
+        );
+    }
+
     private function createPropertyMapping(): PropertyMapping
     {
         return new PropertyMapping('file', 'filename');
