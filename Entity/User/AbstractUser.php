@@ -6,7 +6,7 @@ use EasyApiBundle\Entity\AbstractBaseUniqueEntity;
 use Doctrine\ORM\Mapping as ORM;
 use EasyApiCore\Util\ApiProblem;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
-use \Symfony\Component\Security\Core\User\UserInterface;
+use Symfony\Component\Security\Core\User\UserInterface;
 use OpenApi\Attributes as OA;
 
 #[ORM\MappedSuperclass]
@@ -31,20 +31,6 @@ abstract class AbstractUser extends AbstractBaseUniqueEntity implements UserInte
     #[OA\Property(type: 'array', items: new OA\Items(type: 'string'))]
     #[ORM\Column(type: 'json', options: ['default' => '[]'])]
     protected array $roles = [];
-
-    /**
-     * @deprecated This placeholder will be removed in the next major version. Override it if password authentication is required.
-     */
-    public function getPassword(): string
-    {
-    }
-
-    /**
-     * @deprecated This legacy placeholder will be removed in the next major version.
-     */
-    public function getSalt(): string
-    {
-    }
 
     /** Implement it if necessary */
     public function eraseCredentials(): void
