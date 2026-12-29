@@ -15,6 +15,14 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
 
 final class EasyApiExtensionTest extends TestCase
 {
+    private const JWT_LISTENER_SERVICES = [
+        'app.event.jwt_authenticated_listener',
+        'app.event.authentication_failure_listener',
+        'app.event.jwt_invalid_listener',
+        'app.event.jwt_not_found_listener',
+        'app.event.jwt_expired_listener',
+    ];
+
     public function testLoadFlattensConfigurationIntoParametersWithoutCompilingContainer(): void
     {
         $container = $this->loadContainer([
@@ -37,13 +45,25 @@ final class EasyApiExtensionTest extends TestCase
         self::assertFalse($container->hasParameter('easy_api.traits.crud'));
     }
 
+    public function testLoadOmitsJwtListenersWhenAuthenticationIsDisabled(): void
+    {
+        $container = $this->loadContainer(['authentication' => false]);
+
+        foreach (self::JWT_LISTENER_SERVICES as $service) {
+            self::assertFalse($container->hasDefinition($service));
+        }
+        self::assertTrue($container->hasDefinition('app.api_exception_subscriber'));
+    }
+
     public function testLoadRegistersServiceDefinitionsAndEventTags(): void
     {
         $container = $this->loadContainer();
 
         self::assertFalse($container->isCompiled());
 
-        self::assertTrue($container->hasDefinition('app.event.jwt_authenticated_listener'));
+        foreach (self::JWT_LISTENER_SERVICES as $service) {
+            self::assertTrue($container->hasDefinition($service));
+        }
         $jwtAuthenticated = $container->getDefinition('app.event.jwt_authenticated_listener');
         self::assertSame(JWTAuthenticatedListener::class, $jwtAuthenticated->getClass());
         self::assertSame(

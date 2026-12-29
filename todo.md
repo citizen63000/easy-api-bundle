@@ -5,7 +5,7 @@
 ## Défauts fonctionnels
 
 - [x] **Réparer `Entity/MagicGettersSettersTrait.php`** : `__get()` et `__set()` utilisent désormais `$this->$property`. Les tests vérifient la lecture et l’écriture de la propriété demandée, sans altérer une propriété littérale `property` ni créer de propriété dynamique.
-- [ ] **Rendre `easy_api.authentication` effectif** : le paramètre est documenté comme activant/désactivant les listeners JWT, mais les listeners de `Resources/config/services.yml` sont toujours enregistrés, même lorsque la valeur est `false`.
+- [x] **Rendre `easy_api.authentication` effectif** : les listeners JWT sont isolés dans `Resources/config/authentication.yml`, chargé uniquement lorsque le paramètre est vrai. Les tests vérifient leur enregistrement par défaut et leur absence lorsque la valeur est `false`.
 - [x] **Retirer la configuration `easy_api.traits.*`** : ces paramètres inutilisés ont été supprimés de la configuration, du README et des tests. Les traits CRUD restent utilisés directement par les contrôleurs.
 - [ ] **Corriger `MediaUploaderDirectoryNamer`** : lorsqu’un `directoryName` est configuré, le résultat de `evalPath($pathParameter, $object)` est ignoré et c’est ensuite `directoryValue` qui est retourné.
 - [ ] **Corriger le nommage par défaut dans `MediaUploaderFileNamer`** : la branche qui instancie directement `OrignameNamer` ne fournit pas le `Transliterator` obligatoire avec la version Vich installée. Remplacer aussi la détection des namers Vich par le préfixe textuel `Vich` par un contrôle de type plus fiable.
