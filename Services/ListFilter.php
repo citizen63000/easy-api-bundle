@@ -61,7 +61,7 @@ class ListFilter extends AbstractService
             $filterResult->setResults($qb->getQuery()->getResult());
         }
 
-        $filterResult->setNbResults($this->countResults($qb, $model->getPage(), $model->getLimit(), true));
+        $filterResult->setNbResults($this->countResults($qb, $model->getPage(), $model->getLimit()));
 
         return $filterResult;
     }

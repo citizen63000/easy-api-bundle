@@ -35,7 +35,7 @@ Le répertoire du projet est monté dans `/app` et le `working_dir` du service `
 
 ### État mesuré
 
-- **54 fichiers de test**, **372 tests**, **1322 assertions**, aucun test skippé.
+- **54 fichiers de test**, **372 tests**, **1331 assertions**, aucun test skippé.
 - **75 fichiers PHP** dans `tests/` (tests et fixtures, hors `tests/Functional/var/`) passent `php -l`.
 - Dernier rapport `--coverage-text` avec la configuration actuelle :
   - classes : **96,30 %** (52/54) ;
@@ -151,9 +151,7 @@ Pour la configuration `easy_api`, les traits CRUD et les paramètres `easy_api.*
 
 ## Limites et défauts connus
 
-Ces points sont documentés pour éviter de les confondre avec des comportements validés :
-
-- Des défauts métier existants n'ont pas été corrigés lors de la mise en place des tests, notamment l'appel à `ListFilter::countResults()` avec un argument supplémentaire.
+Les défauts métier restants sont suivis dans `todo.md`.
 
 Toute correction de ces défauts doit faire l'objet d'un changement distinct avec ses tests de régression.
 

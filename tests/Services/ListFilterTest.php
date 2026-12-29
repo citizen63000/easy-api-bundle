@@ -22,11 +22,15 @@ class ListFilterTest extends TestCase
 {
     private ?string $resultDql = null;
     private array $resultPagination = [];
+    private ?string $countDql = null;
+    private array $countPagination = [];
 
     protected function setUp(): void
     {
         $this->resultDql = null;
         $this->resultPagination = [];
+        $this->countDql = null;
+        $this->countPagination = [];
     }
 
     public function testFilterAppliesTextIntervalAndDefaultFilters(): void
@@ -139,6 +143,9 @@ class ListFilterTest extends TestCase
 
         self::assertSame($expectedPagination, $this->resultPagination);
         self::assertSame(42, $result->getNbResults());
+        self::assertSame([$qb, $page, $limit], $filter->countArguments);
+        self::assertSame([0, 1], $this->countPagination);
+        self::assertStringContainsString('COUNT(1)', $this->countDql);
     }
 
     public static function paginationProvider(): array
@@ -177,7 +184,12 @@ class ListFilterTest extends TestCase
 
             return [['id' => 1]];
         });
-        $query->method('getSingleScalarResult')->willReturn('42');
+        $query->method('getSingleScalarResult')->willReturnCallback(function () use ($qb): string {
+            $this->countDql = $qb->getDQL();
+            $this->countPagination = [$qb->getFirstResult(), $qb->getMaxResults()];
+
+            return '42';
+        });
         $qb->method('getQuery')->willReturn($query);
 
         return $qb;
@@ -237,9 +249,18 @@ class TestFilterModel extends FilterModel
 
 class TestableListFilter extends ListFilter
 {
+    public array $countArguments = [];
+
     public function queryBuilder(string $entityClass, FilterModel $model): QueryBuilder
     {
         return $this->getFilterQueryBuilder($entityClass, $model);
+    }
+
+    protected function countResults(QueryBuilder $qb, ?int $page = null, ?int $limit = null): int
+    {
+        $this->countArguments = func_get_args();
+
+        return parent::countResults($qb, $page, $limit);
     }
 }
 
