@@ -30,17 +30,27 @@ final class ApiExceptionSubscriberTest extends TestCase
         );
     }
 
-    public function testHttpExceptionIsConvertedToProblemResponse(): void
+    public function testHttpExceptionIsConvertedToProblemResponseAndPreservesHeaders(): void
     {
         $logger = $this->createMock(Logger::class);
         $logger->expects(self::never())->method('error');
+        $headers = [
+            'Allow' => 'GET, POST',
+            'WWW-Authenticate' => 'Bearer realm="api"',
+            'Retry-After' => '120',
+            'X-Error-Id' => 'error-123',
+        ];
 
-        $event = $this->dispatch(new HttpException(Response::HTTP_NOT_FOUND, 'Not Found'), $logger);
+        $event = $this->dispatch(
+            new HttpException(Response::HTTP_NOT_FOUND, 'Not Found', null, $headers),
+            $logger
+        );
 
         $this->assertProblemResponse(
             $event,
             Response::HTTP_NOT_FOUND,
-            ['errors' => [ApiProblem::PREFIX.'Not Found']]
+            ['errors' => [ApiProblem::PREFIX.'Not Found']],
+            $headers
         );
     }
 
@@ -86,16 +96,22 @@ final class ApiExceptionSubscriberTest extends TestCase
         );
     }
 
-    public function testApiProblemExceptionKeepsItsOriginalProblem(): void
+    public function testApiProblemExceptionKeepsItsOriginalProblemAndHeaders(): void
     {
         $logger = $this->createMock(Logger::class);
         $logger->expects(self::never())->method('error');
         $problem = new ApiProblem(Response::HTTP_CONFLICT, 'conflict', false);
         $problem->set('title', 'Conflict');
+        $headers = [
+            'Allow' => 'GET, POST',
+            'WWW-Authenticate' => 'Bearer realm="api"',
+            'Retry-After' => '120',
+            'X-Error-Id' => 'error-123',
+        ];
 
-        $event = $this->dispatch(new ApiProblemException($problem), $logger);
+        $event = $this->dispatch(new ApiProblemException($problem, null, $headers), $logger);
 
-        $this->assertProblemResponse($event, Response::HTTP_CONFLICT, $problem->toArray());
+        $this->assertProblemResponse($event, Response::HTTP_CONFLICT, $problem->toArray(), $headers);
     }
 
     public function testGenericExceptionHidesDetailsAndLogsErrorInProduction(): void
@@ -164,13 +180,17 @@ final class ApiExceptionSubscriberTest extends TestCase
     private function assertProblemResponse(
         ExceptionEvent $event,
         int $expectedStatus,
-        array $expectedPayload
+        array $expectedPayload,
+        array $expectedHeaders = []
     ): void {
         self::assertTrue($event->hasResponse());
         $response = $event->getResponse();
         self::assertInstanceOf(JsonResponse::class, $response);
         self::assertSame($expectedStatus, $response->getStatusCode());
         self::assertSame('application/problem+json', $response->headers->get('Content-Type'));
+        foreach ($expectedHeaders as $name => $value) {
+            self::assertSame($value, $response->headers->get($name));
+        }
         self::assertSame(
             $expectedPayload,
             json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR)

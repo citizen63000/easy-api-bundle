@@ -182,6 +182,13 @@ class WebUrlFetcherTest extends TestCase
         $fetcher->fetch('https://example.com/hello.txt', 1024);
     }
 
+    public function testDefaultResolveDnsRecordsReturnsEmptyArrayForInvalidHost(): void
+    {
+        $fetcher = new ExposedWebUrlFetcher();
+
+        self::assertSame([], $fetcher->resolveUsingDefault('a..b'));
+    }
+
     public function testFetchConvertsTransportFailureToException(): void
     {
         $fetcher = $this->createFetcher();
@@ -251,6 +258,28 @@ class WebUrlFetcherTest extends TestCase
             self::assertFalse($content);
             self::assertSame([], $headers);
         } finally {
+            self::assertTrue(stream_wrapper_unregister('easyapiweb'));
+        }
+    }
+
+    public function testDefaultReadUrlReturnsFailureWhenReadFails(): void
+    {
+        self::assertTrue(stream_wrapper_register('easyapiweb', FakeWebUrlStream::class));
+        FakeWebUrlStream::$content = '0123456789';
+        FakeWebUrlStream::$failOpen = false;
+        FakeWebUrlStream::$failRead = true;
+        FakeWebUrlStream::$openDelayMicroseconds = 0;
+        FakeWebUrlStream::$readDelayMicroseconds = 0;
+        FakeWebUrlStream::$chunkSize = null;
+
+        try {
+            $fetcher = new ExposedWebUrlFetcher();
+            [$content, $headers] = $fetcher->readUsingDefault('easyapiweb://file', stream_context_create(), 4);
+
+            self::assertFalse($content);
+            self::assertSame([], $headers);
+        } finally {
+            FakeWebUrlStream::$failRead = false;
             self::assertTrue(stream_wrapper_unregister('easyapiweb'));
         }
     }
@@ -366,6 +395,11 @@ final class ExposedWebUrlFetcher extends WebUrlFetcher
     {
         return parent::readUrl($url, $context, $maxBytes);
     }
+
+    public function resolveUsingDefault(string $host): array
+    {
+        return parent::resolveDnsRecords($host);
+    }
 }
 
 final class FakeWebUrlStream
@@ -373,6 +407,8 @@ final class FakeWebUrlStream
     public static string $content = '';
 
     public static bool $failOpen = false;
+
+    public static bool $failRead = false;
 
     public static int $openDelayMicroseconds = 0;
 
@@ -394,8 +430,12 @@ final class FakeWebUrlStream
         return !self::$failOpen;
     }
 
-    public function stream_read(int $count): string
+    public function stream_read(int $count): string|false
     {
+        if (self::$failRead) {
+            return false;
+        }
+
         if (self::$readDelayMicroseconds > 0) {
             usleep(self::$readDelayMicroseconds);
         }

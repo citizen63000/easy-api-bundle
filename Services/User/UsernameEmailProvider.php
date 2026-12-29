@@ -2,7 +2,6 @@
 
 namespace EasyApiBundle\Services\User;
 
-use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
 use Doctrine\ORM\QueryBuilder;
 use Symfony\Component\Security\Core\User\UserInterface;
@@ -27,7 +26,7 @@ class UsernameEmailProvider extends UserProvider
 
         try {
             return $qb->getQuery()->getSingleResult();
-        } catch (NoResultException|NonUniqueResultException $e) {
+        } catch (NoResultException $e) {
             return null;
         }
     }

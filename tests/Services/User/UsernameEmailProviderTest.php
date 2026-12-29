@@ -29,21 +29,24 @@ class UsernameEmailProviderTest extends TestCase
         self::assertStringContainsString('LOWER(u.username) = \'alice@example.com\'', $where);
     }
 
-    /**
-     * @dataProvider notFoundExceptionProvider
-     */
-    public function testFindUserReturnsNullWhenQueryFails(string $exceptionClass): void
+    public function testFindUserReturnsNullWhenNoResult(): void
     {
         $query = $this->createMock(Query::class);
-        $query->method('getSingleResult')->willThrowException(new $exceptionClass());
+        $query->method('getSingleResult')->willThrowException(new NoResultException());
         $provider = $this->createProvider($this->createQueryBuilder($query));
 
         self::assertNull($provider->find('missing'));
     }
 
-    public static function notFoundExceptionProvider(): array
+    public function testLoadUserByIdentifierPropagatesNonUniqueResult(): void
     {
-        return [[NoResultException::class], [NonUniqueResultException::class]];
+        $query = $this->createMock(Query::class);
+        $query->method('getSingleResult')->willThrowException(new NonUniqueResultException());
+        $provider = $this->createProvider($this->createQueryBuilder($query));
+
+        $this->expectException(NonUniqueResultException::class);
+
+        $provider->loadUserByIdentifier('alice');
     }
 
     private function createQueryBuilder(Query $query): QueryBuilder

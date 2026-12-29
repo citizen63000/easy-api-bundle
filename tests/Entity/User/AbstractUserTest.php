@@ -94,6 +94,16 @@ final class AbstractUserTest extends TestCase
         self::assertFalse($user->isEnabled());
     }
 
+    public function testEraseCredentialsDoesNotChangeUserState(): void
+    {
+        $user = new TestUser();
+        $user->setUsername('john.doe');
+
+        $user->eraseCredentials();
+
+        self::assertSame('john.doe', $user->getUsername());
+    }
+
     public function testRolesOpenApiAttributeCanBeInstantiated(): void
     {
         $property = new \ReflectionProperty(TestUser::class, 'roles');

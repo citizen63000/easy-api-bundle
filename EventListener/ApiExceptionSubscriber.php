@@ -40,7 +40,8 @@ class ApiExceptionSubscriber implements EventSubscriberInterface
 
         $apiProblem = ($e instanceof ApiProblemException) ? $e->getApiProblem() : $this->getApiProblem($e);
 
-        $response = new JsonResponse($apiProblem->toArray(), $apiProblem->getStatusCode());
+        $headers = $e instanceof HttpException ? $e->getHeaders() : [];
+        $response = new JsonResponse($apiProblem->toArray(), $apiProblem->getStatusCode(), $headers);
 
         $response->headers->set('Content-Type', 'application/problem+json');
         $event->setResponse($response);
