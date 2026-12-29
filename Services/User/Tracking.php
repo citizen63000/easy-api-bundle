@@ -55,12 +55,12 @@ class Tracking extends AbstractService
         $connectionHistory->setLastActionDate($connectionHistory->getLoginDate());
 
         try {
-            $this->PersistAndFlush($connectionHistory);
+            return $this->persistAndFlush($connectionHistory);
         } catch (UniqueConstraintViolationException|\Exception $e) {
             $this->logger->error($e->getMessage());
         }
 
-        return $connectionHistory;
+        return null;
     }
 
     /**

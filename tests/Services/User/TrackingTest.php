@@ -67,7 +67,7 @@ class TrackingTest extends TestCase
         }
     }
 
-    public function testLogConnectionLogsPersistenceFailureAndReturnsHistory(): void
+    public function testLogConnectionLogsPersistenceFailureAndReturnsNull(): void
     {
         $entityManager = $this->createMock(ObjectManager::class);
         $entityManager->method('persist')->willThrowException(new \RuntimeException('duplicate'));
@@ -79,7 +79,7 @@ class TrackingTest extends TestCase
 
         $history = $tracking->logConnection(new TestUser(), $this->createRequest(), 'token');
 
-        self::assertInstanceOf(TestConnectionHistory::class, $history);
+        self::assertNull($history);
     }
 
     public function testUpdateLastActionUpdatesExistingHistory(): void
