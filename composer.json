@@ -12,7 +12,7 @@
   "require": {
     "php": "^8.4",
     "ext-fileinfo": "*",
-    "citizen63000/easy-api-core": "dev-dev-3.0",
+    "citizen63000/easy-api-core": "^3.0",
     "doctrine/common": "^3.5",
     "doctrine/doctrine-bundle": "^2.19",
     "doctrine/orm": "^2.20",
