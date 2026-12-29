@@ -13,6 +13,7 @@ use Symfony\Component\String\Slugger\SluggerInterface;
 use Vich\UploaderBundle\Mapping\PropertyMapping;
 use Vich\UploaderBundle\Naming\NamerInterface;
 use Vich\UploaderBundle\Naming\PropertyNamer;
+use Vich\UploaderBundle\Util\Transliterator;
 
 class MediaUploaderFileNamerTest extends TestCase
 {
@@ -50,6 +51,29 @@ class MediaUploaderFileNamerTest extends TestCase
         self::assertSame('custom-name.txt', $result);
     }
 
+    public function testNamePropagatesCustomNamerException(): void
+    {
+        $media = new CustomFileNamerMedia();
+        $mapping = new PropertyMapping('file', 'filename');
+        $customNamer = $this->createMock(NamerInterface::class);
+        $customNamer->expects(self::once())
+            ->method('name')
+            ->with($media, $mapping)
+            ->willThrowException(new \RuntimeException('Custom file namer failed'));
+        $container = $this->createMock(ContainerInterface::class);
+        $container->expects(self::once())
+            ->method('get')
+            ->with('app.media_file_namer')
+            ->willReturn($customNamer);
+        $slugger = $this->createMock(SluggerInterface::class);
+        $slugger->expects(self::never())->method('slug');
+        $namer = new MediaUploaderFileNamer($container, $slugger);
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Custom file namer failed');
+        $namer->name($media, $mapping);
+    }
+
     public function testNameUsesRealVichPropertyNamerWithGeneratedFileName(): void
     {
         $media = new PropertyNamerMedia();
@@ -64,6 +88,37 @@ class MediaUploaderFileNamerTest extends TestCase
         $result = $namer->name($media, $mapping);
 
         self::assertSame('generated-name.txt', $result);
+    }
+
+    public function testNameUsesOrignameNamerWithTransliteratorForBundleDefault(): void
+    {
+        $media = new DefaultFileNamerMedia();
+        $media->setFile($this->createUploadedFile());
+        $mapping = new PropertyMapping('file', 'filename');
+        $container = $this->createMock(ContainerInterface::class);
+        $container->expects(self::never())->method('get');
+        $slugger = $this->createMock(SluggerInterface::class);
+        $slugger->expects(self::never())->method('slug');
+        $namer = new MediaUploaderFileNamer($container, $slugger);
+
+        $result = $namer->name($media, $mapping);
+
+        self::assertMatchesRegularExpression('/^[a-f0-9]{13}_original\.txt$/', $result);
+    }
+
+    public function testNameUsesNamerInterfaceInsteadOfClassNamePrefix(): void
+    {
+        $media = new TypeDetectedNamerMedia();
+        $mapping = new PropertyMapping('file', 'filename');
+        $container = $this->createMock(ContainerInterface::class);
+        $container->expects(self::never())->method('get');
+        $slugger = $this->createMock(SluggerInterface::class);
+        $slugger->expects(self::never())->method('slug');
+        $namer = new MediaUploaderFileNamer($container, $slugger);
+
+        $result = $namer->name($media, $mapping);
+
+        self::assertSame('type-detected-name.txt', $result);
     }
 
     private function createUploadedFile(): UploadedFile
@@ -90,5 +145,27 @@ class PropertyNamerMedia extends TestMedia
     public function generateFileName(): string
     {
         return 'generated-name';
+    }
+}
+
+class DefaultFileNamerMedia extends TestMedia
+{
+    protected const string fileNamer = MediaUploaderFileNamer::class;
+}
+
+class TypeDetectedNamerMedia extends TestMedia
+{
+    protected const string fileNamer = TypeDetectedNamer::class;
+}
+
+class TypeDetectedNamer implements NamerInterface
+{
+    public function __construct(Transliterator $transliterator)
+    {
+    }
+
+    public function name(object $object, PropertyMapping $mapping): string
+    {
+        return 'type-detected-name.txt';
     }
 }

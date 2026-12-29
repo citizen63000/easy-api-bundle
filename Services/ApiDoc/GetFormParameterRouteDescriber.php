@@ -2,11 +2,11 @@
 
 namespace EasyApiBundle\Services\ApiDoc;
 
-use Doctrine\Common\Annotations\Reader;
 use EasyApiBundle\Annotation\GetFormParameter;
-use EasyApiBundle\Util\Entity\EntityConfigLoader;
+use EasyApiCore\Util\Entity\EntityConfigLoader;
 use Nelmio\ApiDocBundle\RouteDescriber\RouteDescriberTrait;
 use OpenApi\Annotations\OpenApi;
+use OpenApi\Context;
 use OpenApi\Annotations\Operation;
 use OpenApi\Annotations\Parameter;
 use OpenApi\Annotations\Schema;
@@ -28,33 +28,26 @@ class GetFormParameterRouteDescriber
 {
     use RouteDescriberTrait;
 
-    private Reader $annotationReader;
-
     protected FormFactoryInterface $formFactory;
 
-    protected const annotationClass = GetFormParameter::class;
+    protected const attributeClass = GetFormParameter::class;
 
-    public function __construct(Reader $annotationReader, FormFactoryInterface $formFactory)
+    public function __construct(FormFactoryInterface $formFactory)
     {
-        $this->annotationReader = $annotationReader;
         $this->formFactory = $formFactory;
     }
 
     public function describe(OpenApi $api, Route $route, ReflectionMethod $reflectionMethod): void
     {
-        $annotations = $this->annotationReader->getMethodAnnotations($reflectionMethod);
-
-        foreach ($annotations as $annotation) {
-            if (static::annotationClass === get_class($annotation)) {
-                $this->addParameters($api, $route, $annotation);
-            }
+        foreach ($reflectionMethod->getAttributes(static::attributeClass) as $attribute) {
+            $this->addParameters($api, $route, $attribute->newInstance());
         }
     }
 
-    private function addParameters(OpenApi $api, Route $route, GetFormParameter $annotation): void
+    private function addParameters(OpenApi $api, Route $route, GetFormParameter $attribute): void
     {
         $controllerName = $route->getDefault('_controller');
-        $filterForm = $this->formFactory->create($annotation->type, null, static::getFormOptions($controllerName, $annotation));
+        $filterForm = $this->formFactory->create($attribute->type, null, static::getFormOptions($controllerName, $attribute));
 
         foreach ($this->getOperations($api, $route) as $operation) {
             $operation->parameters = (Generator::UNDEFINED == $operation->parameters) ? [] : $operation->parameters;
@@ -66,19 +59,46 @@ class GetFormParameterRouteDescriber
 
     protected function createParameter(FormInterface $field, Operation $operation, string $description = ''): Parameter
     {
+        $config = $field->getConfig();
+        $context = new Context(['nested' => $operation], $operation->_context);
+        $schema = [
+            '_context' => $context,
+            'type' => $this->convertFormTypeToParameterType($config),
+        ];
+        $format = $this->convertFormTypeToParameterFormat($config);
+        if (null !== $format) {
+            $schema['format'] = $format;
+        }
+
         return new Parameter([
+            '_context' => $context,
             'in' => 'query',
             'name' => $field->getName(),
             'parameter' => "{$operation->operationId}_{$field->getName()}",
-            'required' => $field->getConfig()->getRequired(),
-//            'schema' => new Schema(['type' => $this->convertFormTypeToParameterType($field->getConfig())]),
+            'required' => $config->getRequired(),
+            'schema' => new Schema($schema),
             'description' => $description,
         ]);
     }
 
-    protected static function getFormOptions(string $controllerName, GetFormParameter $annotation): array
+    protected static function getFormOptions(string $controllerName, GetFormParameter $attribute): array
     {
         return [];
+    }
+
+    protected function convertFormTypeToParameterFormat(FormConfigBuilderInterface $config): ?string
+    {
+        $formType = $config->getType()->getInnerType();
+
+        if ($formType instanceof DateTimeType) {
+            return 'date-time';
+        }
+
+        if ($formType instanceof DateType) {
+            return 'date';
+        }
+
+        return null;
     }
 
     protected function convertFormTypeToParameterType(FormConfigBuilderInterface $config): string
@@ -97,12 +117,8 @@ class GetFormParameterRouteDescriber
             return 'boolean';
         }
 
-        if ($formType instanceof DateType) {
-            return 'date';
-        }
-
-        if ($formType instanceof DateTimeType) {
-            return 'dateTime';
+        if ($formType instanceof DateType || $formType instanceof DateTimeType) {
+            return 'string';
         }
 
         if ($formType instanceof EntityType) {

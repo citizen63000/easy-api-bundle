@@ -8,6 +8,7 @@ use EasyApiBundle\Util\Controller\CrudDownloadControllerTrait;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
 class CrudControllerTraitTest extends TestCase
 {
@@ -38,11 +39,30 @@ class CrudControllerTraitTest extends TestCase
         self::assertSame(['checkReadRoles', 'getEntityOfRequest', 'doGetEntity'], $this->controller->calls);
     }
 
-    public function testUpdateLoadsAndUpdatesEntity(): void
+    public function testUpdateChecksRolesBeforeLoadingAndUpdatingEntity(): void
     {
         self::assertSame($this->response, $this->controller->update($this->request));
-        self::assertSame(['getEntityOfRequest', 'doUpdateEntity'], $this->controller->calls);
+        self::assertSame(['checkUpdateRoles', 'getEntityOfRequest', 'doUpdateEntity'], $this->controller->calls);
         self::assertSame($this->entity, $this->controller->receivedEntity);
+    }
+
+    public function testUpdateStopsWhenRoleCheckFails(): void
+    {
+        $controller = new class extends CrudControllerHost {
+            protected function checkUpdateRoles(): void
+            {
+                $this->calls[] = __FUNCTION__;
+
+                throw new AccessDeniedException();
+            }
+        };
+
+        try {
+            $controller->update($this->request);
+            self::fail('An AccessDeniedException was expected.');
+        } catch (AccessDeniedException $exception) {
+            self::assertSame(['checkUpdateRoles'], $controller->calls);
+        }
     }
 
     public function testDeleteChecksRolesBeforeDeleting(): void
@@ -74,6 +94,19 @@ class CrudControllerTraitTest extends TestCase
         self::assertSame($this->response, $this->controller->describeForm($this->request));
         self::assertSame(['doGetDescribeForm'], $this->controller->calls);
     }
+
+    public function testCrudAttributesCanBeInstantiated(): void
+    {
+        foreach (['create', 'read', 'update', 'delete', 'clone', 'download', 'list', 'describeForm'] as $methodName) {
+            $method = new \ReflectionMethod($this->controller, $methodName);
+            $instances = array_map(
+                static fn (\ReflectionAttribute $attribute): object => $attribute->newInstance(),
+                $method->getAttributes()
+            );
+
+            self::assertNotEmpty($instances, $methodName);
+        }
+    }
 }
 
 class CrudControllerHost
@@ -82,6 +115,15 @@ class CrudControllerHost
     use CrudCloneControllerTrait;
     use CrudDownloadControllerTrait;
 
+    public const ?string entityClass = \stdClass::class;
+    public const ?string entityCreateTypeClass = \stdClass::class;
+    public const ?string entityUpdateTypeClass = \stdClass::class;
+    public const ?array serializationGroups = ['public'];
+    public const ?array listSerializationGroups = ['public'];
+    public const string entityFilterTypeClass = \stdClass::class;
+    public const array filterFields = [];
+    public const array filterSortFields = [];
+
     public array $calls = [];
     public object $entity;
     public Response $response;
@@ -89,6 +131,7 @@ class CrudControllerHost
 
     protected function checkCreateRoles(): void { $this->calls[] = __FUNCTION__; }
     protected function checkReadRoles(): void { $this->calls[] = __FUNCTION__; }
+    protected function checkUpdateRoles(): void { $this->calls[] = __FUNCTION__; }
     protected function checkDeleteRoles(): void { $this->calls[] = __FUNCTION__; }
     protected function checkCloneRoles(): void { $this->calls[] = __FUNCTION__; }
     protected function checkDownloadRoles(): void { $this->calls[] = __FUNCTION__; }

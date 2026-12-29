@@ -9,7 +9,7 @@ This bundle is part of the `easy-api` family:
 | Bundle | Purpose | Doc |
 |--------|---------|-----|
 | `citizen63000/easy-api-core` | Core utilities (form serialization, entity config introspection, string/file helpers, `ApiProblem`, abstract command) | [github.com/citizen63000/easy-api-core](https://github.com/citizen63000/easy-api-core) |
-| `citizen63000/easy-api-bundle` (this one) | CRUD controllers, base entities, filters, JWT listeners, media upload, API doc annotations | this README |
+| `citizen63000/easy-api-bundle` (this one) | CRUD controllers, base entities, filters, JWT listeners, media upload, API doc attributes | this README |
 | `citizen63000/easy-api-maker` | Code generator (`api:make:entity`, `api:make:crud`, `api:make:form`, `api:make:repository`, `api:make:ti`) | [github.com/citizen63000/easy-api-maker](https://github.com/citizen63000/easy-api-maker) |
 | `citizen63000/easy-api-tests` | Ready-to-use functional test framework for the CRUD controllers (traits `CreateTestTrait`, `GetTestTrait`, ... extending `EasyApiTests\Core\AbstractApiTestCase`) | [github.com/citizen63000/easy-api-tests](https://github.com/citizen63000/easy-api-tests) |
 
@@ -39,14 +39,6 @@ easy_api:
   user_tracking:
     enable: false                                         # track user connections (default: false)
     connection_history_class: App\Entity\User\ConnectionHistory  # required if enable: true
-  traits:                                                 # trait classes used by the CRUD controller traits (overridable)
-    crud: 'EasyApiBundle\Util\Controller\CrudControllerTrait'
-    crud_get: 'EasyApiBundle\Util\Controller\CrudGetControllerTrait'
-    crud_list: 'EasyApiBundle\Util\Controller\CrudListControllerTrait'
-    crud_create: 'EasyApiBundle\Util\Controller\CrudCreateControllerTrait'
-    crud_update: 'EasyApiBundle\Util\Controller\CrudUpdateControllerTrait'
-    crud_delete: 'EasyApiBundle\Util\Controller\CrudDeleteControllerTrait'
-    crud_describeform: 'EasyApiBundle\Util\Controller\CrudDescribeFormControllerTrait'
 ```
 
 The resolved values are exposed as container parameters under the `easy_api.*` prefix (e.g. `easy_api.user_class`).
@@ -101,11 +93,11 @@ api_my_entity:
 
 ### Filtered list
 
-- `filterFields`: entity fields accepted as filters in the query string of the list endpoint; each field must be mapped in the `*FilterModel` declared via `entityFilterModelClass` (default `EasyApiBundle\Form\Model\FilterModel`).
+- `filterFields`: entity fields accepted as filters in the query string of the list endpoint. The generic `FilterModel` supports them without declared properties, including derived form fields and `null` values.
 - `filterSortFields`: fields allowed for sorting, via the `sort` query parameter in the format `?sort=updatedAt:desc` (several sorts comma-separated, e.g. `?sort=updatedAt:desc,createdAt:asc`). Sort validation is done by `Validator\Filter\SortConstraint`.
 - Pagination via `page` / `limit` query parameters.
 - The query is built by the `filterService` (default `EasyApiBundle\Services\ListFilter`, overridable per controller, returns a `Model\FilterResult`).
-- A controller exposing a filtered list **must** have a dedicated `*FilterModel.php` in the project's `Form/Model/` directory, declared via `entityFilterModelClass`.
+- A dedicated `*FilterModel` is only needed to customize accessors, typing, or business logic. It can be declared via `entityFilterModelClass`; its constructor receives the resolved `filterFields` array. The default generic model is `EasyApiBundle\Form\Model\FilterModel`.
 
 ## Base entities
 
@@ -115,8 +107,13 @@ api_my_entity:
 - `EasyApiBundle\Entity\MagicGettersSettersTrait`: magic getters/setters.
 - `EasyApiBundle\Entity\User\AbstractUser` (`ROLE_USER`, `ROLE_ADMIN`, `ROLE_SUPER_ADMIN`, `isAdmin()`, `isSuperAdmin()`) and `AbstractConnectionHistory` for user tracking.
 - `EasyApiBundle\Entity\MediaUploader\AbstractMedia` / `AbstractPublicMedia` / `AbstractPrivateMedia` (+ `MediaContainerInterface`) for file upload fields (with VichUploaderBundle), handled by `Services\MediaUploader\FileManager` and the `EventListener\FileManagerListener`.
+- `EasyApiBundle\Entity\MediaUploader\FileManagerAwareInterface`: implemented by `AbstractMedia` and available to custom entities that must receive the `FileManager` during Doctrine `postLoad`.
 
 Entities use Symfony serialization groups (`#[Groups([...])]`).
+
+### Web URL media downloads
+
+`FileManager::createFromWebUrl()` accepts only HTTPS URLs containing a filename, without credentials or raw control characters. Redirects and non-public IPv4/IPv6 destinations are refused, DNS resolution is pinned to the validated address for the request, and HTTP downloads have a 10-second overall deadline. The media class must declare at least one exact allowed MIME type in `static $mimeTypes`. Its `static $maxsize` uses the same formats as Symfony's `File` constraint (`K`/`M`/`G` decimal and `Ki`/`Mi`/`Gi` binary), and defaults to 10 MiB. The temporary file is removed on failure and when the returned uploaded file is destroyed.
 
 ## Forms
 
@@ -134,38 +131,40 @@ You can specify some options in the `attr` field of form fields:
 
 The form structure is exposed to the frontend through the `describe_form` endpoint, serialized by `EasyApiCore\Util\Forms\FormSerializer` (see easy-api-core).
 
-## API-DOC annotations
+## API-DOC attributes
 
-You can use all annotations of the Nelmio ApiDocBundle. The Doctrine AnnotationReader cannot read `self`/`static` constants, but with this bundle you can use them as strings in two cases:
+You can use all attributes of the Nelmio ApiDocBundle. Class constants can be used directly.
 
-In the Nelmio model annotation:
+In the Nelmio model attribute:
 
 ```php
-/**
- * @OA\Response(
- *     response=200,
- *     description="Successful operation",
- *     @OA\Schema(
- *          ref=@Nelmio\ApiDocBundle\Annotation\Model(
- *              type="static::entityClass",
- *              groups={"static::serializationGroups"}
- *          )
- *      )
- * )
- */
+use Nelmio\ApiDocBundle\Attribute\Model;
+use OpenApi\Attributes as OA;
+
+#[OA\Response(
+    response: 200,
+    description: 'Successful operation',
+    content: new Model(
+        type: self::entityClass,
+        groups: self::serializationGroups
+    )
+)]
 public function getAction(Request $request) { ... }
 ```
 
-And in the bundle's own annotations, which generate the api-doc of form fields as GET parameters:
+And in the bundle's own attributes, which generate the api-doc of form fields as GET parameters:
 
 ```php
 use EasyApiBundle\Annotation\GetFormParameter;
 use EasyApiBundle\Annotation\GetFormFilterParameter;
 
-/**
- * @GetFormParameter(type="static::entityCreateTypeClass")        // describe a form (POST/PUT)
- * @GetFormFilterParameter(type="static::entityFilterTypeClass")  // describe the list filters
- */
+#[GetFormParameter(type: self::entityCreateTypeClass)]
+#[GetFormFilterParameter(
+    type: self::entityFilterTypeClass,
+    entityClass: self::entityClass,
+    fields: self::filterFields,
+    sortFields: self::filterSortFields
+)]
 public function listAction(Request $request) { ... }
 ```
 
@@ -173,10 +172,13 @@ public function listAction(Request $request) { ... }
 
 - **Controllers**: `AbstractApiController` (constants `entityClass`, `entityCreateTypeClass`, `entityUpdateTypeClass`, `serializationGroups`, `listSerializationGroups`, `filterFields`, `filterSortFields`, `entityFilterModelClass`, `entityFilterTypeClass`, `filterService`, `defaultFilterSort`, `useSerializerCache`; helpers `getEntityOfRequest()`, `serializeForm()`, `serializeEntity()`...), `User\UserManagementController`.
 - **Event listeners**: `ApiExceptionSubscriber`, `JWTAuthenticatedListener`, `JWTFailureListener` (JWT via lexik/jwt-authentication-bundle), `FileManagerListener`.
-- **Services**: `EntitySerializer` (serialization with optional cache, `useSerializerCache`), `ListFilter`, `MediaUploader\FileManager`, `User\Tracking`, `User\UserProvider` / `UsernameEmailProvider`, `ApiDoc\*RouteDescriber` for the form annotations.
+- **Services**: `EntitySerializer` (serialization with optional cache, `useSerializerCache`), `ListFilter`, `MediaUploader\FileManager`, `User\Tracking`, `User\UserProvider` / `UsernameEmailProvider`, `ApiDoc\*RouteDescriber` for the form attributes.
+
+`AbstractService` subclasses and `AbstractApiController` use PSR-11 service locators and compose `EasyApiCore\Util\DoctrineTrait` for validated Doctrine access. `AbstractService` also composes `EasyApiCore\Util\ParameterTrait`; controllers use Symfony's inherited parameter helper. With PSR-11 locators, parameters are read through `parameter_bag`. Declare additional dependencies in `getSubscribedServices()` and merge `parent::getSubscribedServices()` in overrides. Container-only calls such as `$this->container->getParameter()` or `$this->container->get($id, $behavior)` must be replaced by the class helpers; `IGNORE_ON_UNINITIALIZED_REFERENCE` is not supported because locators do not expose initialization state.
+
 - **Serializer**: `AbstractObjectSerializer`, `PublicMediaSerializer`, `PrivateMediaSerializer`.
 - **Exception**: `Exception\ApiProblemException` with `Util\ApiProblem` (RFC 7807 style error responses).
-- **Util**: `AbstractCommand`, `AbstractRepository`, `CoreUtilsTrait`, plus re-exposed core utilities (`Forms\FormSerializer`, `Entity\EntityConfigLoader`, `StringUtils\*`, `FileUtils\*`).
+- **Util**: `AbstractRepository`. Deprecated wrappers have been removed; use the corresponding `easy-api-core` utilities directly.
 
 ## Testing
 
@@ -204,14 +206,15 @@ protected static function assertMyAssertion($key, $parameter, $value): void
 
 ## Performance optimization
 
-- Implement `Symfony\Component\Serializer\Normalizer\CacheableSupportsMethodInterface` on normalizers (see https://symfony.com/doc/current/serializer/custom_normalizer.html)
+- When `useSerializerCache` is enabled, every entry is hashed by entity, format and serialization context. CRUD mutations delete all variants sharing the entity's key prefix, without invalidating other entities. Contexts containing objects, resources or closures bypass the cache. Prefix invalidation requires a Symfony Cache `AdapterInterface` pool.
+- Implement `getSupportedTypes(?string $format): array` on normalizers, mapping each supported type to `true` when the result of `supportsNormalization()` can be cached (see https://symfony.com/doc/current/serializer/custom_normalizer.html).
 - see https://symfony.com/doc/current/performance.html
 
 ## Compatibility
 
 - PHP ^8.4
 - Symfony ^6.4
-- Doctrine ORM ^2.7
+- Doctrine ORM ^2.20
 - FOSRestBundle, LexikJWTAuthenticationBundle, NelmioApiDocBundle, VichUploaderBundle (see `composer.json`)
 
 ## Support

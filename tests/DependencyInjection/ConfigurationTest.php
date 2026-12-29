@@ -33,18 +33,7 @@ final class ConfigurationTest extends TestCase
             ],
             $config['user_tracking']
         );
-        self::assertSame(
-            [
-                'crud' => 'EasyApiBundle\\Util\\Controller\\CrudControllerTrait',
-                'crud_get' => 'EasyApiBundle\\Util\\Controller\\CrudGetControllerTrait',
-                'crud_list' => 'EasyApiBundle\\Util\\Controller\\CrudListControllerTrait',
-                'crud_create' => 'EasyApiBundle\\Util\\Controller\\CrudCreateControllerTrait',
-                'crud_update' => 'EasyApiBundle\\Util\\Controller\\CrudUpdateControllerTrait',
-                'crud_delete' => 'EasyApiBundle\\Util\\Controller\\CrudDeleteControllerTrait',
-                'crud_describeform' => 'EasyApiBundle\\Util\\Controller\\CrudDescribeFormControllerTrait',
-            ],
-            $config['traits']
-        );
+        self::assertArrayNotHasKey('traits', $config);
     }
 
     public function testUserClassIsRequired(): void
@@ -93,26 +82,15 @@ final class ConfigurationTest extends TestCase
         );
     }
 
-    public function testAuthenticationAndTraitsCanBeCustomized(): void
+    public function testTraitsConfigurationIsRejected(): void
     {
-        $traits = [
-            'crud' => 'App\\Controller\\CustomCrudTrait',
-            'crud_get' => 'App\\Controller\\CustomGetTrait',
-            'crud_list' => 'App\\Controller\\CustomListTrait',
-            'crud_create' => 'App\\Controller\\CustomCreateTrait',
-            'crud_update' => 'App\\Controller\\CustomUpdateTrait',
-            'crud_delete' => 'App\\Controller\\CustomDeleteTrait',
-            'crud_describeform' => 'App\\Controller\\CustomDescribeFormTrait',
-        ];
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('Unrecognized option "traits" under "easy_api"');
 
-        $config = $this->process([
-            'authentication' => false,
+        $this->process([
             'user_class' => TestUser::class,
-            'traits' => $traits,
+            'traits' => ['crud' => 'App\\Controller\\CustomCrudTrait'],
         ]);
-
-        self::assertFalse($config['authentication']);
-        self::assertSame($traits, $config['traits']);
     }
 
     private function process(array $config): array

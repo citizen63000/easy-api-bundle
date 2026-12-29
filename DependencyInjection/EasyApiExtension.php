@@ -25,6 +25,9 @@ class EasyApiExtension extends Extension
         // Load services
         $loader = new YamlFileLoader($container, new FileLocator(__DIR__ . '/../Resources/config'));
         $loader->load('services.yml');
+        if ($config['authentication']) {
+            $loader->load('authentication.yml');
+        }
     }
 
     /**

@@ -4,6 +4,7 @@ namespace EasyApiBundle\EventListener;
 
 use EasyApiBundle\Exception\ApiProblemException;
 use EasyApiBundle\Util\ApiProblem;
+use EasyApiCore\Util\ApiProblem as ApiProblemCore;
 use Gedmo\Exception\UnexpectedValueException;
 use Monolog\Logger;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
@@ -33,7 +34,7 @@ class ApiExceptionSubscriber implements EventSubscriberInterface
     /**
      * Gets the exception from event, and use an ApiProblem object to set a custom response.
      */
-    public function onKernelException(ExceptionEvent $event)
+    public function onKernelException(ExceptionEvent $event): void
     {
         $e = $event->getThrowable();
 
@@ -72,7 +73,7 @@ class ApiExceptionSubscriber implements EventSubscriberInterface
 
         return new ApiProblem(
             Response::HTTP_INTERNAL_SERVER_ERROR,
-            $verbose ? $e->getMessage() : ApiProblem::UNEXPECTED_ERROR,
+            $verbose ? $e->getMessage() : ApiProblemCore::UNEXPECTED_ERROR,
             !$verbose
         );
     }

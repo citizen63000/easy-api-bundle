@@ -11,13 +11,14 @@
         </testsuite>
     </testsuites>
 
-    <coverage processUncoveredFiles="false">
+    <coverage processUncoveredFiles="true">
         <include>
             <directory suffix=".php">.</directory>
         </include>
         <exclude>
             <directory>tests</directory>
             <directory>vendor</directory>
+            <file>Util/ApiProblem.php</file>
         </exclude>
     </coverage>
 

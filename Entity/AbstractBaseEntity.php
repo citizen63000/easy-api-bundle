@@ -15,16 +15,12 @@ abstract class AbstractBaseEntity
     #[Groups(['abstract_base_entity_id', 'abstract_base_entity', 'abstract_base_entity_full'])]
     protected ?int $id = null;
 
-    /**
-     * @Gedmo\Timestampable(on="create")
-     */
+    #[Gedmo\Timestampable(on: 'create')]
     #[ORM\Column(type: 'datetime', nullable: false)]
     #[Groups(['abstract_base_entity', 'abstract_base_entity_full'])]
     protected ?\DateTimeInterface $createdAt = null;
 
-    /**
-     * @Gedmo\Timestampable(on="update")
-     */
+    #[Gedmo\Timestampable(on: 'update')]
     #[ORM\Column(type: 'datetime', nullable: false)]
     #[Groups(['abstract_base_entity', 'abstract_base_entity_full'])]
     protected ?\DateTimeInterface $updatedAt = null;

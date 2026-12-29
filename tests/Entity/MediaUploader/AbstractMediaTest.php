@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace EasyApiBundle\Tests\Entity\MediaUploader;
 
 use EasyApiBundle\Entity\MediaUploader\AbstractMedia;
+use EasyApiBundle\Entity\MediaUploader\FileManagerAwareInterface;
+use EasyApiBundle\Services\MediaUploader\FileManager;
 use EasyApiBundle\Tests\Fixtures\Media\TestMedia;
 use EasyApiBundle\Tests\Fixtures\Media\TestMediaContainer;
 use PHPUnit\Framework\TestCase;
@@ -17,6 +19,7 @@ final class AbstractMediaTest extends TestCase
     {
         $media = new TestMedia();
 
+        self::assertInstanceOf(FileManagerAwareInterface::class, $media);
         self::assertNull($media->getFilename());
         self::assertNull($media->getOriginalFilename());
         self::assertNull($media->getFile());
@@ -97,6 +100,17 @@ final class AbstractMediaTest extends TestCase
         }
     }
 
+    public function testStaticConfigurationAccessorsUseLateStaticBinding(): void
+    {
+        self::assertTrue(OverriddenStaticMedia::isImage());
+        self::assertSame(100, OverriddenStaticMedia::getMinWidth());
+        self::assertSame(200, OverriddenStaticMedia::getMinHeight());
+        self::assertSame(300, OverriddenStaticMedia::getMaxWidth());
+        self::assertSame(400, OverriddenStaticMedia::getMaxHeight());
+        self::assertSame(1, OverriddenStaticMedia::getMinRatio());
+        self::assertSame(2, OverriddenStaticMedia::getMaxRatio());
+    }
+
     public function testClonedFilenameStripsOrignamePrefixThroughLocalWrapper(): void
     {
         $media = new MediaFilenameProxy();
@@ -135,6 +149,31 @@ final class AbstractMediaTest extends TestCase
         self::assertNull($media->getOriginalFilename());
         self::assertNotSame($originalUuid, $clone->getUuid());
     }
+
+    public function testGenerateFileNameProvidesDefaultValue(): void
+    {
+        $media = new TestMedia();
+
+        self::assertSame('you_must_implement_generateFileName_method', $media->generateFileName());
+    }
+
+    public function testCloneWithFileManagerLeavesFileNullWhenSourceIsMissing(): void
+    {
+        $missingPath = __DIR__.'/missing-media-source.pdf';
+        self::assertFileDoesNotExist($missingPath);
+        $fileManager = $this->createMock(FileManager::class);
+        $fileManager->expects(self::once())
+            ->method('getFileSystemPath')
+            ->with(self::isInstanceOf(MediaFilenameProxy::class))
+            ->willReturn($missingPath);
+        $media = new MediaFilenameProxy();
+        $media->setFilename('64b2f9_report.pdf');
+        $media->setFileManager($fileManager);
+
+        $clone = clone $media;
+
+        self::assertNull($clone->getFile());
+    }
 }
 
 class MediaFilenameProxy extends AbstractMedia
@@ -152,4 +191,21 @@ final class CustomNamerMediaFilenameProxy extends MediaFilenameProxy
 
 final class ConfigurableMedia extends AbstractMedia
 {
+}
+
+final class OverriddenStaticMedia extends AbstractMedia
+{
+    public static bool $isImage = true;
+
+    public static ?int $minWidth = 100;
+
+    public static ?int $minHeight = 200;
+
+    public static ?int $maxWidth = 300;
+
+    public static ?int $maxHeight = 400;
+
+    public static ?int $minRatio = 1;
+
+    public static ?int $maxRatio = 2;
 }

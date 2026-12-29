@@ -8,11 +8,6 @@ class TestUser extends AbstractUser
 {
     private ?string $password = null;
 
-    public function getUserIdentifier(): string
-    {
-        return $this->username ?? '';
-    }
-
     public function getPassword(): string
     {
         return $this->password ?? '';

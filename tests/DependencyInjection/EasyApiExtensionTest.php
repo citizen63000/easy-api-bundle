@@ -15,6 +15,14 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
 
 final class EasyApiExtensionTest extends TestCase
 {
+    private const JWT_LISTENER_SERVICES = [
+        'app.event.jwt_authenticated_listener',
+        'app.event.authentication_failure_listener',
+        'app.event.jwt_invalid_listener',
+        'app.event.jwt_not_found_listener',
+        'app.event.jwt_expired_listener',
+    ];
+
     public function testLoadFlattensConfigurationIntoParametersWithoutCompilingContainer(): void
     {
         $container = $this->loadContainer([
@@ -22,10 +30,6 @@ final class EasyApiExtensionTest extends TestCase
             'user_tracking' => [
                 'enable' => true,
                 'connection_history_class' => TestConnectionHistory::class,
-            ],
-            'traits' => [
-                'crud' => 'App\\Controller\\CustomCrudTrait',
-                'crud_get' => 'App\\Controller\\CustomGetTrait',
             ],
         ]);
 
@@ -37,14 +41,18 @@ final class EasyApiExtensionTest extends TestCase
             TestConnectionHistory::class,
             $container->getParameter('easy_api.user_tracking.connection_history_class')
         );
-        self::assertSame('App\\Controller\\CustomCrudTrait', $container->getParameter('easy_api.traits.crud'));
-        self::assertSame('App\\Controller\\CustomGetTrait', $container->getParameter('easy_api.traits.crud_get'));
-        self::assertSame(
-            'EasyApiBundle\\Util\\Controller\\CrudCreateControllerTrait',
-            $container->getParameter('easy_api.traits.crud_create')
-        );
         self::assertFalse($container->hasParameter('easy_api.user_tracking'));
-        self::assertFalse($container->hasParameter('easy_api.traits'));
+        self::assertFalse($container->hasParameter('easy_api.traits.crud'));
+    }
+
+    public function testLoadOmitsJwtListenersWhenAuthenticationIsDisabled(): void
+    {
+        $container = $this->loadContainer(['authentication' => false]);
+
+        foreach (self::JWT_LISTENER_SERVICES as $service) {
+            self::assertFalse($container->hasDefinition($service));
+        }
+        self::assertTrue($container->hasDefinition('app.api_exception_subscriber'));
     }
 
     public function testLoadRegistersServiceDefinitionsAndEventTags(): void
@@ -53,7 +61,9 @@ final class EasyApiExtensionTest extends TestCase
 
         self::assertFalse($container->isCompiled());
 
-        self::assertTrue($container->hasDefinition('app.event.jwt_authenticated_listener'));
+        foreach (self::JWT_LISTENER_SERVICES as $service) {
+            self::assertTrue($container->hasDefinition($service));
+        }
         $jwtAuthenticated = $container->getDefinition('app.event.jwt_authenticated_listener');
         self::assertSame(JWTAuthenticatedListener::class, $jwtAuthenticated->getClass());
         self::assertSame(

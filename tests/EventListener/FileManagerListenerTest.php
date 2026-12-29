@@ -6,6 +6,7 @@ namespace EasyApiBundle\Tests\EventListener;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Event\LifecycleEventArgs;
+use EasyApiBundle\Entity\MediaUploader\FileManagerAwareInterface;
 use EasyApiBundle\EventListener\FileManagerListener;
 use EasyApiBundle\Services\MediaUploader\FileManager;
 use PHPUnit\Framework\TestCase;
@@ -23,7 +24,7 @@ final class FileManagerListenerTest extends TestCase
         self::assertSame($fileManager, $entity->getFileManager());
     }
 
-    public function testPostLoadIgnoresObjectWithoutFileManagerSetter(): void
+    public function testPostLoadIgnoresObjectWithoutContract(): void
     {
         $fileManager = $this->createMock(FileManager::class);
         $entity = new \stdClass();
@@ -36,6 +37,17 @@ final class FileManagerListenerTest extends TestCase
         self::assertFalse(property_exists($entity, 'fileManager'));
     }
 
+    public function testPostLoadIgnoresSetterWhenContractIsNotImplemented(): void
+    {
+        $fileManager = $this->createMock(FileManager::class);
+        $entity = new FileManagerSetterWithoutContractEntity();
+        $listener = new FileManagerListener($fileManager);
+
+        $listener->postLoad($this->createLifecycleEvent($entity));
+
+        self::assertFalse($entity->setterCalled);
+    }
+
     private function createLifecycleEvent(object $entity): LifecycleEventArgs
     {
         return new LifecycleEventArgs(
@@ -45,7 +57,7 @@ final class FileManagerListenerTest extends TestCase
     }
 }
 
-final class FileManagerAwareEntity
+final class FileManagerAwareEntity implements FileManagerAwareInterface
 {
     private ?FileManager $fileManager = null;
 
@@ -57,5 +69,15 @@ final class FileManagerAwareEntity
     public function getFileManager(): ?FileManager
     {
         return $this->fileManager;
+    }
+}
+
+final class FileManagerSetterWithoutContractEntity
+{
+    public bool $setterCalled = false;
+
+    public function setFileManager(FileManager $fileManager): void
+    {
+        $this->setterCalled = true;
     }
 }

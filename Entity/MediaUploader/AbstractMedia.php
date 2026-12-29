@@ -5,6 +5,7 @@ namespace EasyApiBundle\Entity\MediaUploader;
 use Doctrine\ORM\Mapping as ORM;
 use EasyApiBundle\Entity\AbstractBaseUniqueEntity;
 use EasyApiBundle\Services\MediaUploader\FileManager;
+use Nelmio\ApiDocBundle\Attribute\Ignore;
 use Ramsey\Uuid\UuidInterface;
 use Symfony\Component\HttpFoundation\File\File;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -13,7 +14,7 @@ use Symfony\Component\Serializer\Annotation\Groups;
 use Vich\UploaderBundle\Naming\OrignameNamer;
 
 #[ORM\MappedSuperclass]
-abstract class AbstractMedia extends AbstractBaseUniqueEntity
+abstract class AbstractMedia extends AbstractBaseUniqueEntity implements FileManagerAwareInterface
 {
     /** Directory namer service to use */
     protected const ?string directoryNamer = null;
@@ -125,6 +126,7 @@ abstract class AbstractMedia extends AbstractBaseUniqueEntity
         $this->originalFilename = $originalFilename;
     }
 
+    #[Ignore]
     public function getFile(): ?File
     {
         return $this->file;
@@ -201,36 +203,36 @@ abstract class AbstractMedia extends AbstractBaseUniqueEntity
 
     public static function isImage(): ?bool
     {
-        return self::$isImage;
+        return static::$isImage;
     }
 
     public static function getMinWidth(): ?int
     {
-        return self::$minWidth;
+        return static::$minWidth;
     }
 
     public static function getMinHeight(): ?int
     {
-        return self::$minHeight;
+        return static::$minHeight;
     }
 
     public static function getMaxWidth(): ?int
     {
-        return self::$maxWidth;
+        return static::$maxWidth;
     }
 
     public static function getMaxHeight(): ?int
     {
-        return self::$maxHeight;
+        return static::$maxHeight;
     }
 
     public static function getMinRatio(): ?int
     {
-        return self::$minRatio;
+        return static::$minRatio;
     }
 
     public static function getMaxRatio(): ?int
     {
-        return self::$maxRatio;
+        return static::$maxRatio;
     }
 }

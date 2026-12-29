@@ -5,6 +5,7 @@ namespace EasyApiBundle\Services;
 use EasyApiBundle\Entity\AbstractBaseEntity;
 use Psr\Cache\InvalidArgumentException;
 use Psr\Cache\CacheItemPoolInterface;
+use Symfony\Component\Cache\Adapter\AdapterInterface;
 use Symfony\Component\Cache\CacheItem;
 use Symfony\Component\Serializer\Encoder\JsonEncoder;
 use Symfony\Component\Serializer\SerializerInterface;
@@ -25,7 +26,7 @@ class EntitySerializer
     {
         try {
             if ($useCache) {
-                $cachedContent = $this->cache->getItem(static::getSerializerCacheName($entity));
+                $cachedContent = $this->cache->getItem(static::getSerializerCacheNameForContext($entity, $context, $format));
                 if (!$cachedContent->isHit() || $forceCacheReload) {
                     $serializedEntity = $this->initCache($entity, $context, $format, $cachedContent);
                 } else {
@@ -41,13 +42,43 @@ class EntitySerializer
         return $serializedEntity;
     }
 
-    /**
-     * @param AbstractBaseEntity $entity
-     * @return string
-     */
-    public static function getSerializerCacheName(AbstractBaseEntity $entity): string
+    private static function getEntityCachePrefix(AbstractBaseEntity $entity): string
     {
-        return self::CACHE_NAME_PREFIX.str_replace(['\\', 'Proxies___CG___'], ['_', ''], get_class($entity)).".{$entity->getId()}";
+        return self::CACHE_NAME_PREFIX.str_replace(['\\', 'Proxies___CG___'], ['_', ''], get_class($entity)).".{$entity->getId()}.";
+    }
+
+    /**
+     * @throws \InvalidArgumentException When the context contains unsupported values.
+     */
+    public static function getSerializerCacheNameForContext(
+        AbstractBaseEntity $entity,
+        array $context,
+        string $format = JsonEncoder::FORMAT
+    ): string {
+        return self::getEntityCachePrefix($entity).hash(
+            'sha256',
+            serialize([$format, self::normalizeCacheContext($context)])
+        );
+    }
+
+    private static function normalizeCacheContext(mixed $value): mixed
+    {
+        if (is_array($value)) {
+            foreach ($value as $key => $item) {
+                $value[$key] = self::normalizeCacheContext($item);
+            }
+            if (!array_is_list($value)) {
+                ksort($value);
+            }
+
+            return $value;
+        }
+
+        if (null === $value || is_scalar($value)) {
+            return $value;
+        }
+
+        throw new \InvalidArgumentException('The serialization cache context must contain only scalar and array values.');
     }
 
     /**
@@ -55,7 +86,7 @@ class EntitySerializer
      */
     public function initCache(AbstractBaseEntity $entity, array $context, string $format = JsonEncoder::FORMAT, ?CacheItem $item = null): string
     {
-        $item = $item ?? $this->cache->getItem(static::getSerializerCacheName($entity));
+        $item = $item ?? $this->cache->getItem(static::getSerializerCacheNameForContext($entity, $context, $format));
         $serializedEntity = $this->serializer->serialize($entity, $format, $context);
         $item->set($serializedEntity);
         $this->cache->save($item);
@@ -64,15 +95,37 @@ class EntitySerializer
     }
 
     /**
+     * Delete every context/format variant for this entity.
+     *
      * @throws InvalidArgumentException
+     * @throws \RuntimeException When the cache adapter rejects the invalidation.
      */
-    public function clearCache(AbstractBaseEntity $entity)
+    public function clearCache(AbstractBaseEntity $entity): void
     {
-        $this->cache->deleteItem(static::getSerializerCacheName($entity));
+        $this->clearPrefix(self::getEntityCachePrefix($entity));
     }
 
-    public function clearAllCaches()
+    /**
+     * @throws \RuntimeException When the cache adapter rejects the invalidation.
+     */
+    public function clearAllCaches(): void
     {
-        $this->cache->clear(self::CACHE_NAME_PREFIX);
+        $this->clearPrefix(self::CACHE_NAME_PREFIX);
+    }
+
+    private function clearPrefix(string $prefix): void
+    {
+        if (!$this->getAdapter()->clear($prefix)) {
+            throw new \RuntimeException(sprintf('Failed to clear serialization cache entries with prefix "%s".', $prefix));
+        }
+    }
+
+    private function getAdapter(): AdapterInterface
+    {
+        if (!$this->cache instanceof AdapterInterface) {
+            throw new \LogicException('Prefix cache invalidation requires a Symfony Cache AdapterInterface pool.');
+        }
+
+        return $this->cache;
     }
 }

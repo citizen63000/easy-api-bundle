@@ -36,7 +36,7 @@ class MediaUploaderDirectoryNamer implements DirectoryNamerInterface
 
         if ($directoryName = $object->getDirectoryName()) {
             $pathParameter = $this->container->getParameter("media_uploader_directories_{$directoryName}");
-            $this->evalPath($pathParameter, $object);
+            return $this->evalPath($pathParameter, $object);
         }
 
         return $this->evalPath($object->getDirectoryValue(), $object);

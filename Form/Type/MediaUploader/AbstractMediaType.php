@@ -65,7 +65,6 @@ abstract class AbstractMediaType extends AbstractApiType
             $data = $event->getData();
             if (null !== $data) {
                 $data->setOriginalFilename($data->getFilename());
-                $event->setData($data);
             }
         });
     }

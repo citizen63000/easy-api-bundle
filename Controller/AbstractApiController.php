@@ -4,7 +4,6 @@ namespace EasyApiBundle\Controller;
 
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
-use Doctrine\Persistence\ManagerRegistry;
 use EasyApiBundle\Entity\AbstractBaseEntity;
 use EasyApiBundle\Entity\MediaUploader\AbstractMedia;
 use EasyApiBundle\Exception\ApiProblemException;
@@ -17,18 +16,17 @@ use EasyApiBundle\Services\ListFilter;
 use EasyApiBundle\Services\MediaUploader\FileManager;
 use EasyApiBundle\Util\ApiProblem;
 use EasyApiCore\Util\CoreUtilsTrait;
+use EasyApiCore\Util\DoctrineTrait;
 use EasyApiCore\Util\Forms\FormSerializer;
 use EasyApiCore\Util\Forms\SerializedForm;
 use FOS\RestBundle\Controller\AbstractFOSRestController;
-use Psr\Cache\InvalidArgumentException;
 use Psr\Container\ContainerExceptionInterface;
+use Psr\Container\ContainerInterface;
 use Psr\Container\NotFoundExceptionInterface;
-use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\Form\Form;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
-use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Serializer\Encoder\JsonEncoder;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\SerializerInterface;
@@ -36,6 +34,7 @@ use Symfony\Component\Serializer\SerializerInterface;
 abstract class AbstractApiController extends AbstractFOSRestController
 {
     use CoreUtilsTrait;
+    use DoctrineTrait;
 
     public const ?string entityClass = null;
 
@@ -79,18 +78,9 @@ abstract class AbstractApiController extends AbstractFOSRestController
         return $this->container;
     }
 
-    protected function getDoctrine(): ?ManagerRegistry
-    {
-        try {
-            return $this->container->get('doctrine');
-        } catch (\Exception|NotFoundExceptionInterface|ContainerExceptionInterface $e) {
-            return null;
-        }
-    }
-
     protected function getEntityOfRequest(Request $request): ?object
     {
-        $entity = $this->getRepository(static::entityClass)->find($request->get('id'));
+        $entity = $this->getRepository(static::entityClass)->find($request->attributes->get('id'));
 
         if (null === $entity) {
             throw new NotFoundHttpException(sprintf(ApiProblem::ENTITY_NOT_FOUND, 'entity'));
@@ -136,7 +126,10 @@ abstract class AbstractApiController extends AbstractFOSRestController
         // type & model
         $entityFilterTypeClass = $entityFilterTypeClass ?? static::entityFilterTypeClass;
         $entityFilterModelClass = static::entityFilterModelClass;
-        $entityFilterModel = $entityFilterModel ?? new $entityFilterModelClass();
+        // filters
+        $fields = $fields ?? static::filterFields;
+        $sortFields = $sortFields ?? static::filterSortFields;
+        $entityFilterModel = $entityFilterModel ?? new $entityFilterModelClass($fields);
         $entityFilterModel->setDefaultSort(static::defaultFilterSort);
         // service
         $listFilterService = $listFilterServiceClass ?? static::filterService;
@@ -144,9 +137,6 @@ abstract class AbstractApiController extends AbstractFOSRestController
         $entityClass = $entityClass ?? static::entityClass;
         $serializationGroups = $serializationGroups ?? static::listSerializationGroups;
         $serializationAttributes = $serializationAttributes ?? static::listSerializationAttributes;
-        // filters
-        $fields = $fields ?? static::filterFields;
-        $sortFields = $sortFields ?? static::filterSortFields;
         //form
         $formOptions = ['method' => 'GET', 'entityClass' => $entityClass, 'fields' => $fields, 'sortFields' => $sortFields];
         $form = $this->createForm($entityFilterTypeClass, $entityFilterModel, $formOptions);
@@ -346,10 +336,7 @@ abstract class AbstractApiController extends AbstractFOSRestController
     protected function clearSerializerCache($entity): void
     {
         if (static::useSerializerCache) {
-            try {
-                $this->container->get(EntitySerializer::class)->clearCache($entity);
-            } catch (\Exception|InvalidArgumentException $e) {
-            }
+            $this->container->get(EntitySerializer::class)->clearCache($entity);
         }
     }
 

@@ -8,7 +8,7 @@ use EasyApiBundle\Controller\AbstractApiController;
 use EasyApiBundle\Services\EntitySerializer;
 use EasyApiBundle\Tests\Fixtures\Entity\TestEntity;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\DependencyInjection\ContainerInterface;
+use Psr\Container\ContainerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -18,7 +18,7 @@ use Symfony\Component\Serializer\SerializerInterface;
 
 class AbstractApiControllerTest extends TestCase
 {
-    public function testGetContainerUsesSymfonyDependencyInjectionContract(): void
+    public function testGetContainerUsesPsr11Contract(): void
     {
         $container = $this->createMock(ContainerInterface::class);
         $controller = new TestableApiController();
@@ -117,6 +117,7 @@ class AbstractApiControllerTest extends TestCase
             ->with(TestEntity::class)
             ->willReturn($repository);
         $container = $this->createMock(ContainerInterface::class);
+        $container->expects(self::once())->method('has')->with('doctrine')->willReturn(true);
         $container->expects(self::once())->method('get')->with('doctrine')->willReturn($registry);
         $controller = new TestableApiController();
         $controller->setContainer($container);
@@ -132,6 +133,7 @@ class AbstractApiControllerTest extends TestCase
         $registry = $this->createMock(ManagerRegistry::class);
         $registry->method('getRepository')->willReturn($repository);
         $container = $this->createMock(ContainerInterface::class);
+        $container->method('has')->with('doctrine')->willReturn(true);
         $container->method('get')->with('doctrine')->willReturn($registry);
         $controller = new TestableApiController();
         $controller->setContainer($container);
@@ -139,6 +141,34 @@ class AbstractApiControllerTest extends TestCase
         $this->expectException(NotFoundHttpException::class);
 
         $controller->entityOfRequest(new Request(attributes: ['id' => 99]));
+    }
+
+    public function testClearSerializerCachePropagatesInvalidationFailures(): void
+    {
+        $entity = new TestEntity();
+        $entitySerializer = $this->createMock(EntitySerializer::class);
+        $entitySerializer->expects(self::once())
+            ->method('clearCache')
+            ->with($entity)
+            ->willThrowException(new \RuntimeException('Cache invalidation failed'));
+        $container = $this->createMock(ContainerInterface::class);
+        $container->expects(self::once())
+            ->method('get')
+            ->with(EntitySerializer::class)
+            ->willReturn($entitySerializer);
+        $controller = new class () extends TestableApiController {
+            public const bool useSerializerCache = true;
+
+            public function clearCache(TestEntity $entity): void
+            {
+                $this->clearSerializerCache($entity);
+            }
+        };
+        $controller->setContainer($container);
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Cache invalidation failed');
+        $controller->clearCache($entity);
     }
 
     public function testSubscribedServicesIncludeBundleServices(): void

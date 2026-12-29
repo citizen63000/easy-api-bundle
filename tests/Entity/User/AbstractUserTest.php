@@ -14,6 +14,7 @@ final class AbstractUserTest extends TestCase
         $user = new TestUser();
 
         self::assertNull($user->getEmail());
+        self::assertSame('', $user->getUserIdentifier());
 
         $user->setUsername('john.doe');
         $user->setEmail('john@example.com');
@@ -91,5 +92,25 @@ final class AbstractUserTest extends TestCase
         $user->setEnabled(true);
         $user->setEnabled(false);
         self::assertFalse($user->isEnabled());
+    }
+
+    public function testRolesOpenApiAttributeCanBeInstantiated(): void
+    {
+        $property = new \ReflectionProperty(TestUser::class, 'roles');
+        $attributes = $property->getAttributes(\OpenApi\Attributes\Property::class);
+
+        self::assertCount(1, $attributes);
+        $attribute = $attributes[0]->newInstance();
+        self::assertSame('array', $attribute->type);
+        self::assertSame('string', $attribute->items->type);
+    }
+
+    public function testRolesAreMappedAsJson(): void
+    {
+        $property = new \ReflectionProperty(TestUser::class, 'roles');
+        $attributes = $property->getAttributes(\Doctrine\ORM\Mapping\Column::class);
+
+        self::assertCount(1, $attributes);
+        self::assertSame('json', $attributes[0]->newInstance()->type);
     }
 }

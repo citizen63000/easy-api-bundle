@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace EasyApiBundle\Tests\Serializer;
 
+use EasyApiBundle\Entity\MediaUploader\AbstractPrivateMedia;
 use EasyApiBundle\Serializer\PrivateMediaSerializer;
 use EasyApiBundle\Tests\Fixtures\Media\TestPrivateMedia;
 use EasyApiBundle\Tests\Fixtures\Media\TestPublicMedia;
@@ -33,7 +34,7 @@ class PrivateMediaSerializerTest extends TestCase
         $container = $this->createMock(ContainerInterface::class);
         $container->expects(self::once())
             ->method('get')
-            ->with(ObjectNormalizer::class)
+            ->with('serializer.normalizer.object')
             ->willReturn($normalizer);
         $router = $this->createMock(RouterInterface::class);
         $router->expects(self::once())
@@ -75,7 +76,7 @@ class PrivateMediaSerializerTest extends TestCase
         $container = $this->createMock(ContainerInterface::class);
         $container->expects(self::once())
             ->method('get')
-            ->with(ObjectNormalizer::class)
+            ->with('serializer.normalizer.object')
             ->willReturn($normalizer);
         $router = $this->createMock(RouterInterface::class);
         $router->expects(self::never())->method('generate');
@@ -100,6 +101,7 @@ class PrivateMediaSerializerTest extends TestCase
         self::assertTrue($serializer->supportsNormalization(new TestPrivateMedia()));
         self::assertFalse($serializer->supportsNormalization(new TestPublicMedia()));
         self::assertFalse($serializer->supportsNormalization(new \stdClass()));
-        self::assertSame([ObjectNormalizer::class], PrivateMediaSerializer::getSubscribedServices());
+        self::assertSame([AbstractPrivateMedia::class => true], $serializer->getSupportedTypes('json'));
+        self::assertSame(['serializer.normalizer.object' => ObjectNormalizer::class], PrivateMediaSerializer::getSubscribedServices());
     }
 }
