@@ -45,7 +45,7 @@ class MediaUploaderFileNamer implements NamerInterface
                 $name = $this->container->get($namerClassName)->name($object, $mapping);
             } else {
                 // default name
-                $name = (new OrignameNamer())->name($object, $mapping);
+                $name = (new OrignameNamer(new Transliterator($this->slugger)))->name($object, $mapping);
             }
         }
 
@@ -58,7 +58,7 @@ class MediaUploaderFileNamer implements NamerInterface
      */
     private function isVichNamer(string $namerClassName): bool
     {
-        return substr($namerClassName, 0, 4) === 'Vich';
+        return self::class !== $namerClassName && is_subclass_of($namerClassName, NamerInterface::class);
     }
 
     /**
