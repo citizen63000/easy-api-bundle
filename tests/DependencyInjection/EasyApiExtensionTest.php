@@ -23,10 +23,6 @@ final class EasyApiExtensionTest extends TestCase
                 'enable' => true,
                 'connection_history_class' => TestConnectionHistory::class,
             ],
-            'traits' => [
-                'crud' => 'App\\Controller\\CustomCrudTrait',
-                'crud_get' => 'App\\Controller\\CustomGetTrait',
-            ],
         ]);
 
         self::assertFalse($container->isCompiled());
@@ -37,14 +33,8 @@ final class EasyApiExtensionTest extends TestCase
             TestConnectionHistory::class,
             $container->getParameter('easy_api.user_tracking.connection_history_class')
         );
-        self::assertSame('App\\Controller\\CustomCrudTrait', $container->getParameter('easy_api.traits.crud'));
-        self::assertSame('App\\Controller\\CustomGetTrait', $container->getParameter('easy_api.traits.crud_get'));
-        self::assertSame(
-            'EasyApiBundle\\Util\\Controller\\CrudCreateControllerTrait',
-            $container->getParameter('easy_api.traits.crud_create')
-        );
         self::assertFalse($container->hasParameter('easy_api.user_tracking'));
-        self::assertFalse($container->hasParameter('easy_api.traits'));
+        self::assertFalse($container->hasParameter('easy_api.traits.crud'));
     }
 
     public function testLoadRegistersServiceDefinitionsAndEventTags(): void

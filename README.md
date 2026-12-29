@@ -39,14 +39,6 @@ easy_api:
   user_tracking:
     enable: false                                         # track user connections (default: false)
     connection_history_class: App\Entity\User\ConnectionHistory  # required if enable: true
-  traits:                                                 # trait classes used by the CRUD controller traits (overridable)
-    crud: 'EasyApiBundle\Util\Controller\CrudControllerTrait'
-    crud_get: 'EasyApiBundle\Util\Controller\CrudGetControllerTrait'
-    crud_list: 'EasyApiBundle\Util\Controller\CrudFilteredListControllerTrait'
-    crud_create: 'EasyApiBundle\Util\Controller\CrudCreateControllerTrait'
-    crud_update: 'EasyApiBundle\Util\Controller\CrudUpdateControllerTrait'
-    crud_delete: 'EasyApiBundle\Util\Controller\CrudDeleteControllerTrait'
-    crud_describeform: 'EasyApiBundle\Util\Controller\CrudDescribeFormControllerTrait'
 ```
 
 The resolved values are exposed as container parameters under the `easy_api.*` prefix (e.g. `easy_api.user_class`).
