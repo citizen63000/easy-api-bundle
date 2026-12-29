@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace EasyApiBundle\Tests\Entity\User;
 
+use EasyApiBundle\Entity\User\AbstractUser;
 use EasyApiBundle\Tests\Fixtures\Entity\TestUser;
 use PHPUnit\Framework\TestCase;
 
@@ -92,6 +93,12 @@ final class AbstractUserTest extends TestCase
         $user->setEnabled(true);
         $user->setEnabled(false);
         self::assertFalse($user->isEnabled());
+    }
+
+    public function testLegacyPasswordApisAreRemoved(): void
+    {
+        self::assertFalse(method_exists(AbstractUser::class, 'getPassword'));
+        self::assertFalse(method_exists(AbstractUser::class, 'getSalt'));
     }
 
     public function testEraseCredentialsDoesNotChangeUserState(): void

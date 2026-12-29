@@ -35,15 +35,9 @@ class UserProviderTest extends TestCase
         self::assertSame(['alice'], $provider->requestedIdentifiers);
     }
 
-    public function testLoadUserByUsernameReturnsUserFoundByLocalFinder(): void
+    public function testLoadUserByUsernameIsRemoved(): void
     {
-        $user = $this->createUser('alice');
-        $provider = $this->createProvider(['alice' => $user]);
-
-        $result = $provider->loadUserByUsername('alice');
-
-        self::assertSame($user, $result);
-        self::assertSame(['alice'], $provider->requestedIdentifiers);
+        self::assertFalse(method_exists(UserProvider::class, 'loadUserByUsername'));
     }
 
     public function testBaseFinderUsesAssociativeUsernameCriteria(): void

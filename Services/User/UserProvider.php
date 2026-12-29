@@ -28,14 +28,6 @@ class UserProvider implements UserProviderInterface
         return $this->userClass;
     }
 
-    /**
-     * @deprecated
-     */
-    public function loadUserByUsername(string $username): UserInterface
-    {
-        return $this->loadUserByIdentifier($username);
-    }
-
     public function refreshUser(UserInterface $user): UserInterface
     {
         if (!$this->supportsClass(get_class($user))) {
